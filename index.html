@@ -19,7 +19,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--deep);
 body { font-family: 'Grandstander', ui-rounded, 'Trebuchet MS', system-ui, sans-serif; font-weight: 600; color: var(--ink);
   -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 [hidden] { display: none !important; }
-#reef { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#reef { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; transition: opacity .32s; }
+#lights { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 1.6s; z-index: 3; }
+#lights.on { opacity: 1; pointer-events: auto; }
 
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; }
@@ -103,6 +105,10 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
 #wholist button.gabe[aria-pressed="true"] { border-color: #3F7D3A; background: #FBE7A1; }
 #wholist button.lily[aria-pressed="true"] { border-color: #9A6CB5; background: #F6DDF5; }
 
+.setting { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 800; }
+.setting select, .setting input[type="time"] { font: inherit; font-weight: 800; border: 3px solid var(--ink); border-radius: 10px; padding: .2em .4em; background: #fff; color: var(--ink); }
+.setting input[type="checkbox"] { width: 1.2em; height: 1.2em; vertical-align: -0.2em; accent-color: var(--kelp); }
+
 /* grown-ups */
 #grown { background: rgba(9, 40, 54, .82); overflow: auto; padding: 14px; -webkit-user-select: text; user-select: text; }
 .sheet { background: var(--foam); border-radius: 22px; max-width: 640px; margin: 0 auto; padding: 18px 20px 26px; font-weight: 600; line-height: 1.45; }
@@ -137,7 +143,8 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
 <button id="brand" type="button">Paper Reef</button>
 <button id="go" type="button" class="paper sand">To the rainforest</button>
 <button id="who" type="button" class="paper sand" hidden>Who&rsquo;s here?</button>
-<button id="tankexit" type="button" class="paper sand" hidden>Leave tank mode</button>
+<div id="lights"></div>
+<button id="tankexit" type="button" class="paper sand" hidden>Leave display mode</button>
 <p id="toast" hidden aria-live="polite"></p>
 <p id="empty" hidden>The reef is waiting. Colour a sheet, then tap the camera.</p>
 <button id="add" type="button" class="paper coral">
@@ -222,9 +229,11 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     <label class="paper sand filebtn">Choose a photo<input id="gfile" type="file" accept="image/*"></label>
     <p id="gfilemsg" class="note" aria-live="polite"></p>
 
-    <h2>Tank mode</h2>
-    <p>Hides the buttons, keeps this screen awake and visits each place in turn, like a fish tank. Use it when mirroring this screen to a TV or smart display. Tap the screen to leave.</p>
-    <button id="gtank" type="button" class="paper sand">Start tank mode</button>
+    <h2>Display mode</h2>
+    <p>Turns this device into a little animated frame. It keeps the screen awake, visits each place in turn, and goes dark for the night. Tapping a creature still shows its name, and a sideways swipe changes place. To leave, hold a finger on the screen for two seconds.</p>
+    <p class="setting"><label for="gdevery">Change place every</label> <select id="gdevery"><option value="2">2</option><option value="5">5</option><option value="10">10</option><option value="15">15</option></select> minutes</p>
+    <p class="setting"><label><input type="checkbox" id="gdlights"> Lights out from</label> <input type="time" id="gdfrom" aria-label="Lights out from"> <label for="gdto">to</label> <input type="time" id="gdto"></p>
+    <button id="gtank" type="button" class="paper sand">Start display mode</button>
 
     <h2>All creatures</h2>
     <ul id="glist"></ul>
@@ -1648,44 +1657,112 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     drawWho(q !== 'none' && !awake ? 'Nobody matches that yet.' : ''); syncCreatures();
   });
 
-  /* ---------------- tank mode: a hands-off display ---------------- */
-  var tank = { on: false, lock: null, timer: 0, hide: 0 };
+  /* ---------------- display mode: a hands-off animated frame ---------------- */
+  var DISP = { every: 5, lights: true, from: '20:00', to: '07:00' };
+  try {
+    var sd = JSON.parse(localStorage.getItem('paper-reef-display') || 'null');
+    if (sd) { if (+sd.every > 0) DISP.every = +sd.every; DISP.lights = sd.lights !== false; if (/^\d\d:\d\d$/.test(sd.from)) DISP.from = sd.from; if (/^\d\d:\d\d$/.test(sd.to)) DISP.to = sd.to; }
+  } catch (e) {}
+  var tank = { on: false, lock: null, timer: 0, hide: 0, hold: 0, sched: 0, dark: false, peekUntil: 0, ticks: 0, retries: 0, clock: function () { return new Date(); } };
+  var LEAVE = 'To leave, hold a finger on the screen for two seconds.';
   function toast(msg) { var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(tank.toastT); tank.toastT = setTimeout(function () { t.hidden = true; }, 9000); }
-  /* Asks the phone to keep its screen on. Says plainly whether that worked, because a sleeping phone ends any mirroring. */
+  /* Asks the device to keep its screen on, and says plainly whether that worked. */
   function keepAwake(announce) {
     if (!tank.on) return;
-    var no = 'Tank mode is on, but this phone won\u2019t let the page keep the screen awake. Turn off battery saver, or switch on \u201cStay awake\u201d in the phone\u2019s Developer options.';
+    var yes = 'Display mode is on. ' + (announce === 'night' ? 'It\u2019s lights-out time, so the screen goes dark in two minutes. Tap it any time to peek. ' : '') + LEAVE;
+    var no = 'Display mode is on, but this device won\u2019t let the page keep the screen awake. Turn off battery saver, or switch on \u201cStay awake\u201d in Developer options. ' + LEAVE;
     if (!navigator.wakeLock) { if (announce) toast(no); return; }
     try {
       navigator.wakeLock.request('screen').then(function (l) {
         tank.lock = l;
         l.addEventListener('release', function () { if (tank.on && !document.hidden && tank.retries++ < 30) setTimeout(function () { keepAwake(false); }, 800); });
-        if (announce) toast('Tank mode is on. The screen will stay awake while this page is showing.');
+        if (announce) toast(yes);
       }).catch(function () { if (announce) toast(no); });
     } catch (e) { if (announce) toast(no); }
   }
+  function mins(s) { return +s.slice(0, 2) * 60 + +s.slice(3, 5); }
+  function lightsOutNow() {
+    if (!DISP.lights) return false;
+    var d = tank.clock(), n = d.getHours() * 60 + d.getMinutes(), a = mins(DISP.from), b = mins(DISP.to);
+    return a === b ? false : a < b ? (n >= a && n < b) : (n >= a || n < b);
+  }
+  // Places worth visiting: the ones with someone awake in them.
+  function stepPlace(dir) {
+    var all = Object.keys(PLACES), ps = all.filter(function (p) { return hereNow(p).length; });
+    if (!ps.length) ps = all;
+    var i = ps.indexOf(here);
+    return ps[((i < 0 ? 0 : i + dir) + ps.length) % ps.length];
+  }
+  function fadeTo(p) {
+    if (p === here) return;
+    cv.style.opacity = 0;
+    setTimeout(function () { goTo(p); cv.style.opacity = 1; }, 330);
+  }
+  // (Re)starts the countdown to the next change of place. A swipe calls this too, so the full interval runs again.
+  function armCycle() {
+    clearTimeout(tank.timer);
+    if (!tank.on) return;
+    tank.timer = setTimeout(function () { if (!tank.dark) fadeTo(stepPlace(1)); armCycle(); }, DISP.every * 60000);
+  }
+  function setDark(d) {
+    if (tank.dark === d) return;
+    tank.dark = d; $('lights').classList.toggle('on', d);
+    if (d) setTimeout(function () { if (tank.dark) running = false; }, 1700);       // nothing to animate behind a black screen
+    else { running = true; armCycle(); }
+  }
+  function tick() {
+    if (!tank.on) return;
+    setDark(lightsOutNow() && Date.now() > tank.peekUntil);
+    if (++tank.ticks % 4 === 0) {                 // nudge the whole picture a few pixels now and then, to spare the screen
+      var k = tank.ticks / 4, dx = [0, 5, 5, 0, -5, -5][k % 6], dy = [0, 0, 4, 4, 4, 0][k % 6];
+      cv.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.016)';
+    }
+  }
   function startTank() {
-    tank.on = true; tank.retries = 0; document.body.classList.add('tank'); $('grown').hidden = true; running = true; keepAwake(true);
+    var night;
+    tank.on = true; tank.retries = 0; tank.ticks = 0; tank.dark = false; document.body.classList.add('tank'); $('grown').hidden = true; running = true;
+    night = lightsOutNow(); tank.peekUntil = night ? Date.now() + 120000 : 0;
+    keepAwake(night ? 'night' : true);
     try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {}); } catch (e) {}
-    clearInterval(tank.timer);
-    tank.timer = setInterval(function () {            // visit the other place, if anyone is awake there
-      var other = here === 'reef' ? 'forest' : 'reef';
-      if (hereNow(other).length) goTo(other);
-    }, 150000);
+    cv.style.transform = 'scale(1.016)';
+    armCycle(); clearInterval(tank.sched); tank.sched = setInterval(tick, 15000);
   }
   function stopTank() {
-    tank.on = false; document.body.classList.remove('tank'); clearInterval(tank.timer); $('tankexit').hidden = true;
+    tank.on = false; document.body.classList.remove('tank'); clearTimeout(tank.timer); clearInterval(tank.sched); clearTimeout(tank.hold);
+    $('tankexit').hidden = true; $('lights').classList.remove('on'); tank.dark = false; running = true; cv.style.transform = ''; cv.style.opacity = 1;
     try { if (tank.lock) tank.lock.release(); } catch (e) {}
     tank.lock = null;
     try { if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); } catch (e) {}
     refreshChrome();
   }
-  $('gtank').addEventListener('click', startTank);
+  function readDisp() {
+    DISP.every = +$('gdevery').value || 5; DISP.lights = $('gdlights').checked;
+    if (/^\d\d:\d\d/.test($('gdfrom').value)) DISP.from = $('gdfrom').value.slice(0, 5);
+    if (/^\d\d:\d\d/.test($('gdto').value)) DISP.to = $('gdto').value.slice(0, 5);
+    try { localStorage.setItem('paper-reef-display', JSON.stringify(DISP)); } catch (e) {}
+  }
+  ['gdevery', 'gdlights', 'gdfrom', 'gdto'].forEach(function (id) { $(id).addEventListener('change', readDisp); });
+  $('gtank').addEventListener('click', function () { readDisp(); startTank(); });
   $('tankexit').addEventListener('click', stopTank);
-  cv.addEventListener('pointerdown', function () {
+  $('lights').addEventListener('pointerdown', function () { tank.peekUntil = Date.now() + 120000; setDark(false); });
+  // In display mode: a sideways swipe changes place, and a two-second hold offers the way out. Taps still reach the creatures.
+  var gest = null;
+  cv.addEventListener('pointerdown', function (e) {
     if (!tank.on) return;
-    $('tankexit').hidden = false; clearTimeout(tank.hide); tank.hide = setTimeout(function () { $('tankexit').hidden = true; }, 4000);
+    gest = { x: e.clientX, y: e.clientY, t: Date.now() };
+    clearTimeout(tank.hold);
+    tank.hold = setTimeout(function () { $('tankexit').hidden = false; clearTimeout(tank.hide); tank.hide = setTimeout(function () { $('tankexit').hidden = true; }, 6000); }, 1800);
   });
+  cv.addEventListener('pointermove', function (e) { if (gest && Math.hypot(e.clientX - gest.x, e.clientY - gest.y) > 14) clearTimeout(tank.hold); });
+  cv.addEventListener('pointerup', function (e) {
+    clearTimeout(tank.hold);
+    if (tank.on && gest) {
+      var dx = e.clientX - gest.x, dy = e.clientY - gest.y;
+      if (Date.now() - gest.t < 900 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.8) { fadeTo(stepPlace(dx < 0 ? 1 : -1)); armCycle(); }
+    }
+    gest = null;
+  });
+  cv.addEventListener('pointercancel', function () { clearTimeout(tank.hold); gest = null; });
 
   /* ---------------- grown-ups ---------------- */
   var taps = [];
@@ -1695,6 +1772,8 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   });
   function openGrown() {
     $('grown').hidden = false; $('gfilemsg').textContent = ''; $('gmovemsg').textContent = ''; clearArmed = false; $('gclear').textContent = 'Remove every creature';
+    $('gdevery').value = String(DISP.every); if ($('gdevery').value !== String(DISP.every)) $('gdevery').value = '5';
+    $('gdlights').checked = DISP.lights; $('gdfrom').value = DISP.from; $('gdto').value = DISP.to;
     var ul = $('glist'); ul.textContent = '';
     records.slice().sort(function (a, b) { return b.t - a.t; }).forEach(function (r) {
       var li = document.createElement('li'), im = document.createElement('img'), d = document.createElement('div'), sm = document.createElement('small'), b = document.createElement('button');
@@ -1808,6 +1887,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   Promise.all([Store.open(), fontsReady]).then(function () { return Store.all(); }).then(function (all) { records = all || []; return loadReef(); });
 
   window.PaperReef = { processImage: processImage, goTo: goTo,
+    display: { set: function (o) { for (var k in o) DISP[k] = o[k]; armCycle(); }, clock: function (h, m) { tank.clock = function () { var d = new Date(); d.setHours(h, m, 0, 0); return d; }; }, peekOver: function () { tank.peekUntil = 0; }, tick: tick, dark: function () { return tank.dark; }, running: function () { return running; } },
     state: function () { return { here: here, tank: tank.on, awake: hereNow(here).length, creatures: creatures.length, records: records.length, lowPower: lowPower, bad: creatures.filter(function (c) { return !isFinite(c.x) || !isFinite(c.y) || !isFinite(c.dw); }).length }; },
     step: function (sec) { var n = Math.round(sec * 60); running = true; for (var i = 0; i < n; i++) { tNow += 1 / 60; for (var k = 0; k < creatures.length; k++) if (creatures[k].place === here) update(creatures[k], 1 / 60, tNow); } } };
 })();
