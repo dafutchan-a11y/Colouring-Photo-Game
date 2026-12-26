@@ -36,6 +36,10 @@ button { cursor: pointer; border: 0; }
   border-radius: var(--cut); box-shadow: var(--drop); padding: .35em .8em .25em; font-weight: 800; font-size: clamp(17px, 2.6vmin, 26px);
   transform: rotate(-2deg); }
 #go { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); font-size: clamp(15px, 2.4vmin, 22px); }
+#who { position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); font-size: clamp(15px, 2.4vmin, 22px); }
+#tankexit { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: clamp(16px, 2.6vmin, 24px); z-index: 4; }
+#toast { pointer-events: none; position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); margin: 0; background: var(--foam); border-radius: var(--cut); box-shadow: var(--drop); padding: .6em 1em; font-size: clamp(15px, 2.6vmin, 22px); max-width: min(90vw, 34em); text-align: center; line-height: 1.3; z-index: 6; }
+body.tank #brand, body.tank #go, body.tank #add, body.tank #who, body.tank #empty { display: none !important; }
 #add { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
   display: flex; align-items: center; gap: .55em; font-size: clamp(18px, 3vmin, 28px); }
 #add svg { width: 1.5em; height: 1.5em; }
@@ -84,6 +88,21 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
 .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
 .actions .coral { flex: 1 1 auto; }
 
+/* who's here */
+#whopanel { background: rgba(9, 40, 54, .82); overflow: auto; padding: 14px; }
+.sheet.wide { max-width: 900px; }
+#whoquick { margin: 4px 0 14px; }
+#wholist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+#wholist button { width: 100%; background: #fff; border: 3px solid var(--ink); border-radius: 16px 20px 16px 22px; padding: 8px 6px 6px; display: grid; gap: 2px; justify-items: center; font-weight: 800; line-height: 1.15; position: relative; }
+#wholist img { width: 100%; height: 74px; object-fit: contain; background: #5FC4C4; border-radius: 10px; }
+#wholist.forest img { background: #B4DA90; }
+#wholist small { color: #3d5661; font-weight: 600; }
+#wholist button[aria-pressed="false"] { border-style: dashed; border-color: #8aa0a8; background: #e6efec; color: #5b7079; }
+#wholist button[aria-pressed="false"] img { opacity: .38; filter: grayscale(1); }
+#wholist button[aria-pressed="true"]::after { content: '\2713'; position: absolute; top: -9px; right: -7px; width: 26px; height: 26px; border-radius: 50%; background: var(--kelp); color: #fff; display: grid; place-items: center; font-size: 16px; }
+#wholist button.gabe[aria-pressed="true"] { border-color: #3F7D3A; background: #FBE7A1; }
+#wholist button.lily[aria-pressed="true"] { border-color: #9A6CB5; background: #F6DDF5; }
+
 /* grown-ups */
 #grown { background: rgba(9, 40, 54, .82); overflow: auto; padding: 14px; -webkit-user-select: text; user-select: text; }
 .sheet { background: var(--foam); border-radius: 22px; max-width: 640px; margin: 0 auto; padding: 18px 20px 26px; font-weight: 600; line-height: 1.45; }
@@ -117,6 +136,9 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
 
 <button id="brand" type="button">Paper Reef</button>
 <button id="go" type="button" class="paper sand">To the rainforest</button>
+<button id="who" type="button" class="paper sand" hidden>Who&rsquo;s here?</button>
+<button id="tankexit" type="button" class="paper sand" hidden>Leave tank mode</button>
+<p id="toast" hidden aria-live="polite"></p>
 <p id="empty" hidden>The reef is waiting. Colour a sheet, then tap the camera.</p>
 <button id="add" type="button" class="paper coral">
   <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 10h5l2.2-3h7.6L22 10h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V12a2 2 0 0 1 2-2z" fill="currentColor"/><circle cx="16" cy="18" r="5.2" fill="none" stroke="#F0675F" stroke-width="2.6"/></svg>
@@ -177,6 +199,20 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   </div>
 </section>
 
+<section id="whopanel" class="screen" hidden aria-label="Choose who is here">
+  <div class="sheet wide">
+    <div class="row head"><h1 id="whotitle">Who&rsquo;s in the reef?</h1><button id="whoclose" type="button" class="paper coral">Done</button></div>
+    <p id="whonote" class="note" aria-live="polite">Tap a creature to send it for a rest, or to bring it back.</p>
+    <div class="chips" id="whoquick">
+      <button type="button" class="chip" data-quick="all">Everyone</button>
+      <button type="button" class="chip gabe" data-quick="Gabe">Just Gabe&rsquo;s</button>
+      <button type="button" class="chip lily" data-quick="Lily">Just Lily&rsquo;s</button>
+      <button type="button" class="chip" data-quick="none">No one</button>
+    </div>
+    <ul id="wholist"></ul>
+  </div>
+</section>
+
 <section id="grown" class="screen" hidden aria-label="Grown-ups">
   <div class="sheet">
     <div class="row head"><h1>Grown-ups</h1><button id="gclose" type="button" class="paper sand">Back to the reef</button></div>
@@ -186,9 +222,22 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     <label class="paper sand filebtn">Choose a photo<input id="gfile" type="file" accept="image/*"></label>
     <p id="gfilemsg" class="note" aria-live="polite"></p>
 
-    <h2>Creatures in the reef</h2>
+    <h2>Tank mode</h2>
+    <p>Hides the buttons, keeps this screen awake and visits each place in turn, like a fish tank. Use it when mirroring this screen to a TV or smart display. Tap the screen to leave.</p>
+    <button id="gtank" type="button" class="paper sand">Start tank mode</button>
+
+    <h2>All creatures</h2>
     <ul id="glist"></ul>
-    <button id="gclear" type="button" class="paper plain">Empty the reef</button>
+    <button id="gclear" type="button" class="paper plain">Remove every creature</button>
+
+    <h2>Move or back up creatures</h2>
+    <p>Creatures are saved on this device only. Make a copy here, then open Paper Reef on the other device and bring the copy in. Nothing is removed from this device, and a creature that is already there is not added twice.</p>
+    <div class="chips">
+      <button id="gshare" type="button" class="paper sand" hidden>Send a copy</button>
+      <button id="gsave" type="button" class="paper sand">Save a copy</button>
+      <label class="paper sand filebtn">Bring in a copy<input id="gload" type="file"></label>
+    </div>
+    <p id="gmovemsg" class="note" aria-live="polite"></p>
 
     <h2>Last snapshot</h2>
     <p id="gdiag" class="note">Nothing snapped yet.</p>
@@ -1316,23 +1365,31 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     else mote(ev.clientX, ev.clientY);
   });
 
-  function chooseVisible() {
-    var out = [];
-    Object.keys(PLACES).forEach(function (p) {
-      var recs = records.filter(function (r) { return (r.place || 'reef') === p; }).sort(function (a, b) { return b.t - a.t; });
-      if (recs.length > MAX_VISIBLE) { var keep = recs.slice(0, 8), rest = recs.slice(8); while (keep.length < MAX_VISIBLE) keep.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]); recs = keep; }
-      out = out.concat(recs);
-    });
-    return out;
+  function recsIn(p) { return records.filter(function (r) { return (r.place || 'reef') === p; }); }
+  function hereNow(p) { return recsIn(p).filter(function (r) { return !r.out; }); }
+  // Never more than MAX_VISIBLE awake in one place: the ones that have been there longest go for a rest.
+  function capPlace(p) {
+    var awake = hereNow(p).sort(function (a, b) { return b.t - a.t; });
+    awake.slice(MAX_VISIBLE).forEach(function (r) { r.out = true; Store.put(r); });
+  }
+  /* Makes what is on screen match who is marked as here. */
+  function syncCreatures() {
+    creatures = creatures.filter(function (c) { return !c.rec.out && records.indexOf(c.rec) >= 0; });
+    var have = {}; creatures.forEach(function (c) { have[c.rec.id] = 1; });
+    return records.filter(function (r) { return !r.out && !have[r.id]; })
+      .reduce(function (p, r) { return p.then(function () { return addCreature(r, false); }); }, Promise.resolve())
+      .then(function () { creatures.forEach(function (c) { resize(c); rebase(c); }); refreshChrome(); });
   }
   function loadReef() {
-    creatures = [];
-    return chooseVisible().reduce(function (p, r) { return p.then(function () { return addCreature(r, false); }); }, Promise.resolve()).then(refreshChrome);
+    creatures = []; Object.keys(PLACES).forEach(capPlace);
+    return syncCreatures();
   }
   function refreshChrome() {
-    var n = records.filter(function (r) { return (r.place || 'reef') === here; }).length, busy = !$('cam').hidden || !$('preview').hidden;
-    $('empty').textContent = PLACES[here].empty; $('empty').hidden = n > 0 || busy;
+    var n = recsIn(here).length, awake = hereNow(here).length, busy = !$('cam').hidden || !$('preview').hidden;
+    $('empty').textContent = n && !awake ? 'Everyone is having a rest. Tap \u201cWho\u2019s here?\u201d to bring someone back.' : PLACES[here].empty;
+    $('empty').hidden = awake > 0 || busy;
     $('brand').textContent = PLACES[here].brand; $('go').textContent = PLACES[here].go;
+    $('who').hidden = n === 0;
   }
   function goTo(p) {
     if (!PLACES[p] || p === here) return;
@@ -1554,9 +1611,80 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     // a printed sheet always goes to its own home; only a free drawing gets to choose
     var rec = { id: Date.now(), t: Date.now(), sheet: sheet.id, name: name, maker: pv.maker, place: free ? pv.place : (sheet.home || 'reef'),
       kind: free ? pv.move : sheet.kind, facing: free ? pv.face : sheet.facing, img: $('pvimg').src };
-    records.push(rec); Store.put(rec);
-    $('preview').hidden = true; running = true; goTo(rec.place); refreshChrome();
-    addCreature(rec, true);
+    records.push(rec); Store.put(rec); capPlace(rec.place);
+    $('preview').hidden = true; running = true; goTo(rec.place);
+    creatures = creatures.filter(function (c) { return !c.rec.out; });
+    addCreature(rec, true).then(refreshChrome);
+  });
+
+  /* ---------------- who's here ---------------- */
+  function drawWho(note) {
+    var ul = $('wholist'), list = recsIn(here).sort(function (a, b) { return b.t - a.t; });
+    $('whotitle').textContent = here === 'reef' ? 'Who\u2019s in the reef?' : 'Who\u2019s in the rainforest?';
+    $('whonote').textContent = note || 'Tap a creature to send it for a rest, or to bring it back.';
+    ul.className = here; ul.textContent = '';
+    list.forEach(function (r) {
+      var li = document.createElement('li'), b = document.createElement('button'), im = document.createElement('img'), nm = document.createElement('span'), sm = document.createElement('small');
+      b.type = 'button'; b.className = r.maker === 'Gabe' ? 'gabe' : r.maker === 'Lily' ? 'lily' : ''; b.setAttribute('aria-pressed', String(!r.out));
+      im.src = r.img; im.alt = ''; nm.textContent = r.name; sm.textContent = r.out ? 'resting' : (r.maker || 'here');
+      b.addEventListener('click', function () {
+        if (r.out && hereNow(here).length >= MAX_VISIBLE) { drawWho('It\u2019s full in here. Send someone for a rest first.'); return; }
+        r.out = !r.out; Store.put(r); drawWho(); syncCreatures();
+      });
+      b.appendChild(im); b.appendChild(nm); b.appendChild(sm); li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  $('who').addEventListener('click', function () { $('whopanel').hidden = false; running = false; drawWho(); });
+  $('whoclose').addEventListener('click', function () { $('whopanel').hidden = true; running = true; refreshChrome(); });
+  $('whoquick').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var q = b.dataset.quick, list = recsIn(here).sort(function (a, c) { return c.t - a.t; }), awake = 0;
+    list.forEach(function (r) {
+      var want = q === 'all' ? true : q === 'none' ? false : r.maker === q;
+      if (want && awake >= MAX_VISIBLE) want = false;
+      if (want) awake++;
+      if (!!r.out === want) { r.out = !want; Store.put(r); }
+    });
+    drawWho(q !== 'none' && !awake ? 'Nobody matches that yet.' : ''); syncCreatures();
+  });
+
+  /* ---------------- tank mode: a hands-off display ---------------- */
+  var tank = { on: false, lock: null, timer: 0, hide: 0 };
+  function toast(msg) { var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(tank.toastT); tank.toastT = setTimeout(function () { t.hidden = true; }, 9000); }
+  /* Asks the phone to keep its screen on. Says plainly whether that worked, because a sleeping phone ends any mirroring. */
+  function keepAwake(announce) {
+    if (!tank.on) return;
+    var no = 'Tank mode is on, but this phone won\u2019t let the page keep the screen awake. Turn off battery saver, or switch on \u201cStay awake\u201d in the phone\u2019s Developer options.';
+    if (!navigator.wakeLock) { if (announce) toast(no); return; }
+    try {
+      navigator.wakeLock.request('screen').then(function (l) {
+        tank.lock = l;
+        l.addEventListener('release', function () { if (tank.on && !document.hidden && tank.retries++ < 30) setTimeout(function () { keepAwake(false); }, 800); });
+        if (announce) toast('Tank mode is on. The screen will stay awake while this page is showing.');
+      }).catch(function () { if (announce) toast(no); });
+    } catch (e) { if (announce) toast(no); }
+  }
+  function startTank() {
+    tank.on = true; tank.retries = 0; document.body.classList.add('tank'); $('grown').hidden = true; running = true; keepAwake(true);
+    try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {}); } catch (e) {}
+    clearInterval(tank.timer);
+    tank.timer = setInterval(function () {            // visit the other place, if anyone is awake there
+      var other = here === 'reef' ? 'forest' : 'reef';
+      if (hereNow(other).length) goTo(other);
+    }, 150000);
+  }
+  function stopTank() {
+    tank.on = false; document.body.classList.remove('tank'); clearInterval(tank.timer); $('tankexit').hidden = true;
+    try { if (tank.lock) tank.lock.release(); } catch (e) {}
+    tank.lock = null;
+    try { if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); } catch (e) {}
+    refreshChrome();
+  }
+  $('gtank').addEventListener('click', startTank);
+  $('tankexit').addEventListener('click', stopTank);
+  cv.addEventListener('pointerdown', function () {
+    if (!tank.on) return;
+    $('tankexit').hidden = false; clearTimeout(tank.hide); tank.hide = setTimeout(function () { $('tankexit').hidden = true; }, 4000);
   });
 
   /* ---------------- grown-ups ---------------- */
@@ -1566,12 +1694,12 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     if (taps.length >= 5) { taps = []; openGrown(); }
   });
   function openGrown() {
-    $('grown').hidden = false; $('gfilemsg').textContent = ''; clearArmed = false; $('gclear').textContent = 'Remove every creature';
+    $('grown').hidden = false; $('gfilemsg').textContent = ''; $('gmovemsg').textContent = ''; clearArmed = false; $('gclear').textContent = 'Remove every creature';
     var ul = $('glist'); ul.textContent = '';
     records.slice().sort(function (a, b) { return b.t - a.t; }).forEach(function (r) {
       var li = document.createElement('li'), im = document.createElement('img'), d = document.createElement('div'), sm = document.createElement('small'), b = document.createElement('button');
       im.src = r.img; im.alt = '';
-      d.textContent = r.name; sm.textContent = (r.maker || 'No name given') + ', ' + ((r.place || 'reef') === 'reef' ? 'reef' : 'rainforest') + ', ' + new Date(r.t).toLocaleDateString(); d.appendChild(sm);
+      d.textContent = r.name; sm.textContent = (r.maker || 'No name given') + ', ' + ((r.place || 'reef') === 'reef' ? 'reef' : 'rainforest') + (r.out ? ', resting' : '') + ', ' + new Date(r.t).toLocaleDateString(); d.appendChild(sm);
       b.type = 'button'; b.textContent = 'Remove';
       b.addEventListener('click', function () {
         records = records.filter(function (x) { return x.id !== r.id; }); creatures = creatures.filter(function (c) { return c.rec.id !== r.id; });
@@ -1611,17 +1739,76 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     img.src = url;
   });
 
+  /* ---------------- moving creatures between devices ---------------- */
+  var KINDS = { swim: 1, jelly: 1, float: 1, crawl: 1, fly: 1, flyperch: 1, flutter: 1, hang: 1, swing: 1, slither: 1, leap: 1, hop: 1, walk: 1, run: 1 };
+  function copyFile() {
+    var body = JSON.stringify({ app: 'paper-reef', version: 1, saved: new Date().toISOString(), creatures: records });
+    var d = new Date(), stamp = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    // a plain .txt so the phone's share sheet accepts it
+    return new File([body], 'Paper Reef creatures ' + stamp + '.txt', { type: 'text/plain' });
+  }
+  function moveMsg(t) { $('gmovemsg').textContent = t; }
+  try { if (navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.txt', { type: 'text/plain' })] })) $('gshare').hidden = false; } catch (e) {}
+  $('gshare').addEventListener('click', function () {
+    if (!records.length) return moveMsg('There are no creatures to copy yet.');
+    var f = copyFile();
+    navigator.share({ files: [f], title: 'Paper Reef creatures' }).then(function () { moveMsg('Copy sent: ' + records.length + ' creatures.'); })
+      .catch(function (e) { if (!e || e.name !== 'AbortError') moveMsg('This phone couldn\u2019t send the copy. Try \u201cSave a copy\u201d instead.'); });
+  });
+  $('gsave').addEventListener('click', function () {
+    if (!records.length) return moveMsg('There are no creatures to copy yet.');
+    var f = copyFile(), url = URL.createObjectURL(f), a = document.createElement('a');
+    a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    moveMsg('Saved \u201c' + f.name + '\u201d to this device\u2019s downloads: ' + records.length + ' creatures.');
+  });
+  // Only well-formed creatures come in: a picture that is really a picture, and nothing but plain facts beside it.
+  function cleanCreature(r) {
+    if (!r || typeof r !== 'object') return null;
+    if (typeof r.img !== 'string' || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(r.img) || r.img.length > 6000000) return null;
+    var id = Number(r.id), t = Number(r.t);
+    if (!isFinite(id) || !KINDS[r.kind]) return null;
+    return { id: id, t: isFinite(t) ? t : id, sheet: Number(r.sheet) || 0, name: String(r.name || 'Creature').slice(0, 24), maker: String(r.maker || '').slice(0, 24),
+      place: PLACES[r.place] ? r.place : 'reef', kind: r.kind, facing: r.facing === -1 ? -1 : 1, out: !!r.out, img: r.img };
+  }
+  $('gload').addEventListener('change', function () {
+    var f = this.files && this.files[0]; this.value = '';
+    if (!f) return;
+    moveMsg('Reading the copy');
+    var rd = new FileReader();
+    rd.onerror = function () { moveMsg('That file couldn\u2019t be opened.'); };
+    rd.onload = function () {
+      var data = null;
+      try { data = JSON.parse(rd.result); } catch (e) {}
+      if (!data || data.app !== 'paper-reef' || !Array.isArray(data.creatures)) return moveMsg('That isn\u2019t a Paper Reef copy. Look for a file named \u201cPaper Reef creatures\u201d.');
+      var have = {}, added = 0, same = 0, bad = 0;
+      records.forEach(function (r) { have[r.id] = 1; });
+      data.creatures.forEach(function (raw) {
+        var r = cleanCreature(raw);
+        if (!r) { bad++; return; }
+        if (have[r.id]) { same++; return; }
+        have[r.id] = 1; records.push(r); Store.put(r); added++;
+      });
+      Object.keys(PLACES).forEach(capPlace);
+      syncCreatures().then(function () {
+        openGrown();
+        moveMsg('Brought in ' + added + (added === 1 ? ' creature.' : ' creatures.') + (same ? ' ' + same + ' already here.' : '') + (bad ? ' ' + bad + ' couldn\u2019t be read.' : ''));
+      });
+    };
+    rd.readAsText(f);
+  });
+
   /* ---------------- start ---------------- */
   var resizeT = 0;
   window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(buildScene, 180); });
-  document.addEventListener('visibilitychange', function () { if (document.hidden && cam.on) { closeCam(); running = true; refreshChrome(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && cam.on) { closeCam(); running = true; refreshChrome(); } if (!document.hidden) keepAwake(false); });
   buildScene(); refreshChrome();
   requestAnimationFrame(frame);
   var fontsReady = document.fonts && document.fonts.load ? document.fonts.load('800 20px Grandstander').catch(function () {}) : Promise.resolve();
   Promise.all([Store.open(), fontsReady]).then(function () { return Store.all(); }).then(function (all) { records = all || []; return loadReef(); });
 
   window.PaperReef = { processImage: processImage, goTo: goTo,
-    state: function () { return { here: here, creatures: creatures.length, records: records.length, lowPower: lowPower, bad: creatures.filter(function (c) { return !isFinite(c.x) || !isFinite(c.y) || !isFinite(c.dw); }).length }; },
+    state: function () { return { here: here, tank: tank.on, awake: hereNow(here).length, creatures: creatures.length, records: records.length, lowPower: lowPower, bad: creatures.filter(function (c) { return !isFinite(c.x) || !isFinite(c.y) || !isFinite(c.dw); }).length }; },
     step: function (sec) { var n = Math.round(sec * 60); running = true; for (var i = 0; i < n; i++) { tNow += 1 / 60; for (var k = 0; k < creatures.length; k++) if (creatures[k].place === here) update(creatures[k], 1 / 60, tNow); } } };
 })();
 
