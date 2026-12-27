@@ -1831,7 +1831,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     else if (s === 'hare' && c.state === 'sit') { c.state = 'stand'; c.timer = 1.6; }
     else if (s === 'walrus' && c.state === 'rest') { c.bel = 0.9; fxNote(A, c.x, c.y - c.dh * 0.7, 'HRONK!'); }
     else if (s === 'beluga' && c.state === 'deep') { c.state = 'ring'; c.timer = 0.6; }
-    else if (s === 'orca' && c.state === 'deep') c.cool = -1;
+    else if ((s === 'orca' || s === 'narwhal') && c.state === 'deep') c.cool = -1;
     else if (s === 'muskox' && c.state === 'roam') { c.state = 'graze'; c.timer = 3; }
   }
   /* Bedtime. True while this handles the animal; false lets it finish what it was doing first. */
@@ -2030,9 +2030,19 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
           if (!c.did && c.timer < 1.6) { c.did = true; spout(c.x + c.dir * c.dw * 0.2, A.waterY - 2, 8); ripple(c.x); }
           if (c.timer < 0) { c.breath = rnd(14, 26); arSwimSpot(c); c.state = 'deep'; }
         } else if (st === 'totusk') {
-          o = c.mate; if (!o || o.mate !== c || c.timer < -9) { c.state = 'deep'; c.mate = null; arSwimSpot(c); break; }
-          if (c.ready || rvCruise(c, dt, 0.06)) { c.ready = true; c.dir = o.x > c.x ? 1 : -1; c.ang += (0 - c.ang) * k4; if (o.ready) { c.state = o.state = 'tusk'; c.timer = o.timer = 3.6; ripple((c.x + o.x) / 2); } }
-        } else if (st === 'tusk') { c.lay = 4; c.ang += (-0.4 * c.dir + Math.sin(t * 4 + c.ph) * 0.06 - c.ang) * k4; c.wagF = 0.5; if (Math.random() < dt * 1.5) ripple(c.x + c.dir * c.dw * 0.4); if (c.timer < 0) { c.mate = null; c.breath = rnd(14, 26); c.cool = rnd(24, 40); arSwimSpot(c); c.state = 'deep'; } }   // two narwhals cross tusks
+          o = c.mate; if (!o || o.mate !== c || c.timer < -15) { c.state = 'deep'; c.mate = null; c.cool = 4; arSwimSpot(c); break; }
+          if (c.ready || rvCruise(c, dt, 0.1)) { c.ready = true; c.dir = o.x > c.x ? 1 : -1; c.ang += (-0.2 * c.dir - c.ang) * k4; if (o.ready) { c.state = o.state = 'tusk'; c.timer = o.timer = 6.5; c.side = 0; o.side = 1; c.said = false; ripple((c.x + o.x) / 2); } }
+        } else if (st === 'tusk') {                    // two narwhals lift their heads out of the water and rub tusks, one sliding along the other
+          o = c.mate; c.lay = 5; c.wagF = 0.5; c.dir = o && o.x < c.x ? -1 : 1;
+          c.ang += (c.dir * (-0.5 + Math.sin(t * 4.5 + (c.side ? Math.PI : 0)) * 0.08) - c.ang) * k8; c.y += (A.waterY + c.dw * 0.13 + Math.sin(t * 2 + c.ph) * 1.5 - c.y) * k4; c.x += (c.tx - c.x) * k4;
+          if (Math.random() < dt * 1.5) ripple(c.x + c.dir * c.dw * 0.2);
+          if (!c.side && o) {
+            q = (c.x + o.x) / 2; d = A.waterY - c.dw * 0.13;
+            if (!c.said && c.timer < 5.6) { c.said = true; fxNote(A, q, d - c.dw * 0.16, 'clack! clack!'); }
+            if (Math.random() < dt * 7) fxBit(A, 5, q + rnd(-8, 8), d + rnd(-10, 10), rnd(-14, 14), -rnd(4, 20), 2 + Math.random() * 1.6, 0.7, '#FFFFFF');
+          }
+          if (c.timer < 0) { c.mate = null; c.breath = rnd(14, 26); c.cool = rnd(16, 26); arSwimSpot(c); c.state = 'deep'; }
+        }
         else if (st === 'ring') {                      // a beluga blows a ring of bubbles, watches it, then swims through
           c.ang += (0 - c.ang) * k4; c.wagF = 0.3;
           if (c.timer < 0) { q = { x: cl(c.x + c.dir * c.dw * 0.62, 20, W - 20), y: c.y - c.dh * 0.05, r: 5, life: 8, pop: false }; A.brings.push(q); c.ring = q; arBubbles(q.x, q.y, 2); c.state = 'watch'; c.timer = 2; }
@@ -2064,7 +2074,10 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
             c.cool = rnd(13, 24); q = Math.random(); o = null;
             if (s === 'narwhal') {
               creatures.forEach(function (n2) { if (n2 !== c && n2.place === 'arctic' && n2.sp === 'narwhal' && n2.state === 'deep') o = n2; });
-              if (o) { d = o.x > c.x ? 1 : -1; q = cl((c.x + o.x) / 2, c.dw * 1.1, Math.max(c.dw * 1.2, F.x - c.dw * 1.1)); c.mate = o; o.mate = c; c.tx = q - d * c.dw * 0.56; o.tx = q + d * o.dw * 0.56; c.ty = A.waterY + c.dh * 0.25; o.ty = A.waterY + o.dh * 0.25; c.ready = o.ready = false; c.state = o.state = 'totusk'; c.timer = o.timer = 0; o.cool = rnd(24, 40); }
+              if (o) {                                   // they meet nose to nose, just far enough apart for the two tusks to cross near their tips
+                d = o.x > c.x ? 1 : -1; e = Math.max(c.dw, o.dw) * 0.86; q = cl((c.x + o.x) / 2, e, W - e); if (F.x - e > e) q = Math.min(q, F.x - e);
+                c.mate = o; o.mate = c; c.tx = q - d * c.dw * 0.325; o.tx = q + d * o.dw * 0.325; c.ty = A.waterY + c.dw * 0.13; o.ty = A.waterY + o.dw * 0.13; c.ready = o.ready = false; c.state = o.state = 'totusk'; c.timer = o.timer = 0; o.cool = rnd(16, 26);
+              } else if (creatures.some(function (n2) { return n2 !== c && n2.place === 'arctic' && n2.sp === 'narwhal'; })) c.cool = 3;
             } else if (s === 'beluga') { c.state = 'ring'; c.timer = 0.8; }
             else {
               creatures.forEach(function (w) { if (w.place === 'arctic' && w.sp === 'walrus' && w.state === 'rest' && !w.asleep) o = w; });
@@ -5547,6 +5560,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       if (A.nk > 0) { ctx.globalAlpha = A.nk; ctx.drawImage(A.floe.imgN, -A.floe.w / 2, -A.floe.h * 0.3, A.floe.w, A.floe.h); }
       ctx.restore();
       each(t, function (c) { return arLay(c) === 4; });
+      each(t, function (c) { return arLay(c) === 5; });
       arcticDrawFront(ctx, dt, t);
       ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath();
       for (i = -10; i <= W + 10; i += 14) ctx.lineTo(i, A.waterY + Math.sin(i * 0.035 + t * 1.1) * 1.6);
