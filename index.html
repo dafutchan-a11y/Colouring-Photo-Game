@@ -860,8 +860,12 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   var cv = $('reef'), ctx = cv.getContext('2d');
   var W = 0, H = 0, U = 0, DPR = 1, tNow = 0, MAX_VISIBLE = 24;
   var R = { layers: {}, floorY: 0, kelpBack: [], kelpFront: [], bubbles: [] };                      // the reef
-  var F = { layers: {}, floorY: 0, streamY: 0, th: 0, trunks: [], branches: [], leaves: [], vines: [], motes: [], splashes: [] };   // the rainforest
-  var A = { layers: {}, iceY: 0, waterY: 0, bedY: 0, perches: [], floe: null, flakes: [], rings: [], puffs: [] };   // the Arctic
+  var F = { layers: {}, floorY: 0, streamY: 0, th: 0, trunks: [], branches: [], leaves: [], vines: [], motes: [], splashes: [], night: false, nk: 0 };   // the rainforest
+  try { F.night = localStorage.getItem('paper-reef-jnight') === '1'; } catch (e) {}
+  F.nk = F.night ? 1 : 0;
+  var A = { layers: {}, iceY: 0, waterY: 0, bedY: 0, perches: [], floe: null, flakes: [], rings: [], puffs: [], night: false, nk: 0 };   // the Arctic
+  try { A.night = localStorage.getItem('paper-reef-anight') === '1'; } catch (e) {}
+  A.nk = A.night ? 1 : 0;
   var S = { layers: {}, lane: [0, 0, 0, 0], holes: [], perches: [], bits: [], arcs: [], rip: [], herd: null, spook: 0 };   // the savannah
   var Y = { layers: {}, night: false, nk: 0, zs: [], bits: [], notes: [], tufts: [], lid: 0, lidTo: 0, stink: null };   // the backyard
   try { Y.night = localStorage.getItem('paper-reef-night') === '1'; } catch (e) {}
@@ -953,7 +957,8 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   }
 
   function buildReef() {
-    var r = rng(20261226), floorY = R.floorY = H * 0.86, L = R.layers;
+    var r = rng(20261226), floorY = R.floorY = H * 0.86, L = R.layers, K = R.rock = { x: W * 0.525, y: H * 0.935, w: U * 0.3, h: U * 0.13 };
+    K.top = K.y - K.h; K.den = { x: K.x - K.w * 0.2, y: K.y - K.h * 0.3, rx: K.w * 0.17, ry: K.h * 0.27 };
     L.bg = layer(function (g) {
       var cols = ['#96DCD4', '#66C7C5', '#3FAEB6', '#2A93A3', '#1D788D', '#176279'];
       g.fillStyle = cols[0]; g.fillRect(0, 0, W, H);
@@ -989,14 +994,22 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       g.fillStyle = '#F3DDA3'; wavy(g, H * 0.925, H * 0.01, r); g.fill(); g.restore();
       for (var i = 0; i < 14; i++) { g.fillStyle = i % 3 ? '#D9B56B' : '#FBEBC2'; g.beginPath(); g.ellipse(W * r(), H * (0.9 + r() * 0.09), U * 0.008 + r() * U * 0.01, U * 0.006, 0, 0, 7); g.fill(); }
       var s = U * 0.1;
-      piece(g, W * 0.31, H * 0.9, s, s, function (p) { star(p, s, '#F0675F'); });
-      piece(g, W * 0.68, H * 0.915, s * 0.7, s * 0.7, function (p) { star(p, s * 0.7, '#F6A24B'); });
+      piece(g, W * 0.245, H * 0.925, s, s, function (p) { star(p, s, '#F0675F'); });
+      piece(g, W * 0.71, H * 0.935, s * 0.7, s * 0.7, function (p) { star(p, s * 0.7, '#F6A24B'); });
+      piece(g, K.x - K.w / 2, K.top, K.w, K.h + 8, function (p) {                 // a weedy rock with a hole in it
+        var kw = K.w, kh = K.h, i;
+        p.fillStyle = '#7F93A8'; p.beginPath(); p.moveTo(0, kh + 8); p.lineTo(kw * 0.03, kh * 0.5); p.lineTo(kw * 0.18, kh * 0.1); p.lineTo(kw * 0.56, kh * 0.02); p.lineTo(kw * 0.86, kh * 0.2); p.lineTo(kw, kh * 0.72); p.lineTo(kw, kh + 8); p.closePath(); p.fill();
+        p.fillStyle = '#687C92'; p.beginPath(); p.moveTo(kw * 0.56, kh * 0.02); p.lineTo(kw * 0.86, kh * 0.2); p.lineTo(kw, kh * 0.72); p.lineTo(kw, kh + 8); p.lineTo(kw * 0.62, kh + 8); p.lineTo(kw * 0.68, kh * 0.5); p.closePath(); p.fill();
+        p.fillStyle = '#57B36A'; for (i = 0; i < 9; i++) { p.beginPath(); p.ellipse(kw * (0.2 + i * 0.075), kh * (0.1 + (i > 5 ? (i - 5) * 0.05 : 0) + (i % 2) * 0.03), kw * 0.05, kh * 0.09, 0, 0, 7); p.fill(); }
+        p.fillStyle = '#22303F'; p.beginPath(); p.ellipse(kw * 0.3, kh * 0.7, kw * 0.17, kh * 0.27, 0, 0, 7); p.fill();
+      });
       var sf = U * 0.2;
       piece(g, -sf * 0.25, H - sf * 0.7, sf, sf * 1.05, function (p) { brainCoral(p, sf, '#EE8FB3', '#C96A90'); });
     });
     R.kelpBack = []; R.kelpFront = []; R.bubbles = [];
     [[0.27, 0.46], [0.31, 0.34], [0.7, 0.5], [0.45, 0.3]].forEach(function (k, i) { R.kelpBack.push({ x: W * k[0], h: H * k[1], w: U * 0.035, ph: i * 1.7, col: '#2B8369' }); });
     [[0.035, 0.62], [0.075, 0.44], [0.965, 0.56], [0.93, 0.4]].forEach(function (k, i) { R.kelpFront.push({ x: W * k[0], h: H * k[1], w: U * 0.045, ph: i * 2.3 + 1, col: i % 2 ? '#3FA06B' : '#2C7A55' }); });
+    reefBuildLife(r);
   }
 
   function drawKelp(g, k, t) {
@@ -1046,6 +1059,10 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     var LL = U * 0.21, T = F.trunks;
     function lf(ti, side, yf) { return { x: T[ti].x + side * (T[ti].w * 0.45 + LL * 0.5), y: H * yf, dir: side }; }
     F.leaves = [lf(0, 1, 0.66), lf(0, -1, 0.5), lf(1, -1, 0.74), lf(1, 1, 0.7), lf(2, -1, 0.69)];
+    F.sun = { x: W * 0.645, y: H * 0.345, r: U * 0.05 };
+    F.hollow = { x: T[2].x - T[2].w * 0.04, y: H * 0.36, rx: T[2].w * 0.25, ry: T[2].w * 0.33 };
+    F.brom = { x: T[1].x, y: H * 0.4, s: U * 0.09 };
+    var MS = U * 0.055; F.shrooms = [[0.36, 1], [0.385, 0.7], [0.79, 0.9], [0.315, 0.8], [0.655, 0.75]].map(function (q) { var s = MS * q[1]; return { x: W * q[0] + s / 2, y: floorY + H * 0.035 - s * 0.6, s: s, glow: 0 }; });
     L.bg = layer(function (g) {
       var cols = ['#EEF6CF', '#D6EBAF', '#B4DA90', '#8FC57A', '#6AAB69', '#4C8F5C'];
       g.fillStyle = cols[0]; g.fillRect(0, 0, W, H);
@@ -1069,6 +1086,12 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
         g.lineTo(t.x + t.w * 1.0, floorY + H * 0.03); g.lineTo(t.x - t.w * 1.0, floorY + H * 0.03); g.lineTo(t.x - t.w * 0.56, floorY - H * 0.04); g.closePath(); g.fill(); g.restore();
         g.strokeStyle = 'rgba(60,36,20,.45)'; g.lineWidth = Math.max(1.5, U * 0.006); g.lineCap = 'round';
         for (var i = 0; i < 7; i++) { var bx = t.x + (r() - 0.5) * t.w * 0.6, by = H * (0.08 + r() * 0.66), bl = H * (0.04 + r() * 0.06); g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + 3, by + bl / 2, bx, by + bl); g.stroke(); }
+      });
+      var HO = F.hollow, BR = F.brom, bs = BR.s, bi;                                  // a hole for a toucan to sleep in, and a bromeliad with a pool in its middle
+      g.fillStyle = '#5A3A22'; g.beginPath(); g.ellipse(HO.x, HO.y, HO.rx * 1.22, HO.ry * 1.16, 0, 0, 7); g.fill(); g.fillStyle = '#2A170C'; g.beginPath(); g.ellipse(HO.x, HO.y, HO.rx, HO.ry, 0, 0, 7); g.fill();
+      piece(g, BR.x - bs, BR.y - bs, bs * 2, bs * 1.25, function (p) {
+        for (bi = -3; bi <= 3; bi++) { p.save(); p.translate(bs, bs); p.rotate(bi * 0.43); p.fillStyle = bi % 2 ? '#3FA35A' : '#2E8B4E'; p.beginPath(); p.moveTo(-bs * 0.14, 0); p.quadraticCurveTo(-bs * 0.17, -bs * 0.6, 0, -bs * 0.95); p.quadraticCurveTo(bs * 0.17, -bs * 0.6, bs * 0.14, 0); p.closePath(); p.fill(); p.restore(); }
+        p.fillStyle = '#E0527A'; p.beginPath(); p.ellipse(bs, bs * 0.8, bs * 0.16, bs * 0.2, 0, 0, 7); p.fill(); p.fillStyle = '#7FD1E8'; p.beginPath(); p.ellipse(bs, bs * 0.84, bs * 0.1, bs * 0.05, 0, 0, 7); p.fill();
       });
       F.branches.forEach(function (b, i) {
         var fromLeft = i === 0 || i === 2, th = F.th, tip = fromLeft ? b.x1 : b.x0, root = fromLeft ? b.x0 : b.x1, ext = (fromLeft ? 1 : -1) * U * 0.03;
@@ -1098,6 +1121,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       });
       var ms = U * 0.055;
       [[0.36, 1], [0.385, 0.7], [0.79, 0.9]].forEach(function (q) { var s = ms * q[1]; piece(g, W * q[0], floorY + H * 0.035 - s, s, s, function (p) { mushroom(p, s); }); });
+      g.fillStyle = '#7A5638'; g.beginPath(); g.ellipse(W * 0.25, floorY + H * 0.066, U * 0.045, U * 0.024, 0, Math.PI, 0); g.fill(); g.fillStyle = '#3B2416'; g.beginPath(); g.ellipse(W * 0.25, floorY + H * 0.058, U * 0.012, U * 0.007, 0, 0, 7); g.fill();     // the ants' nest
     });
     L.stream = layer(function (g) {
       g.save(); shade(g, true); g.fillStyle = '#62C3D0'; wavy(g, F.streamY - H * 0.012, H * 0.006, r); g.fill(); g.restore();
@@ -1108,14 +1132,22 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     F.vines = [];
     [[0.25, 0.2], [0.4, 0.26], [0.52, 0.15], [0.74, 0.12], [0.8, 0.3], [0.98, 0.36], [0.03, 0.3]].forEach(function (v, i) { F.vines.push({ x: W * v[0], len: H * v[1], w: U * 0.016, ph: i * 1.9, col: i % 2 ? '#2F7D4A' : '#3E9455' }); });
     F.motes = []; F.splashes = [];
+    var SU = F.sun, sg;                                                                // day and night: the same forest pressed into three layers each
+    L.back = stack([L.bg, L.far]); sg = L.back.g; sg.fillStyle = 'rgba(255,246,190,.5)'; sg.beginPath(); sg.arc(SU.x, SU.y, SU.r * 1.7, 0, 7); sg.fill(); sg.fillStyle = '#FFE680'; sg.beginPath(); sg.arc(SU.x, SU.y, SU.r, 0, 7); sg.fill();
+    L.backN = stack([L.bg, L.far], 'rgba(14,22,70,0.68)'); sg = L.backN.g; sg.fillStyle = 'rgba(250,244,210,.2)'; sg.beginPath(); sg.arc(SU.x, SU.y, SU.r * 1.7, 0, 7); sg.fill(); sg.fillStyle = '#FBF3D0'; sg.beginPath(); sg.arc(SU.x, SU.y, SU.r, 0, 7); sg.fill();
+    sg.fillStyle = '#EADFB2'; [[0.3, -0.25, 0.17], [-0.3, 0.25, 0.13], [-0.25, -0.4, 0.09]].forEach(function (e) { sg.beginPath(); sg.arc(SU.x + SU.r * e[0], SU.y + SU.r * e[1], SU.r * e[2], 0, 7); sg.fill(); });
+    L.midN = stack([L.mid], 'rgba(14,22,70,0.6)'); L.ground = stack([L.floor, L.stream]); L.groundN = stack([L.floor, L.stream], 'rgba(14,22,70,0.56)');
+    [L.bg, L.far, L.floor, L.stream].forEach(function (q) { q.width = q.height = 1; });
+    forestBuildLife();
   }
 
   function drawVine(g, v, t) {
     var n = 10, pts = [], i;
-    for (i = 0; i <= n; i++) { var s = i / n; pts.push([v.x + Math.pow(s, 1.5) * v.w * 3 * Math.sin(t * 0.5 + v.ph + s * 2.2), s * v.len]); }
-    g.strokeStyle = v.col; g.lineWidth = v.w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(pts[0][0], -5);
+    var th = v.th || 0, damp = v.rider ? 0.15 : 1;
+    for (i = 0; i <= n; i++) { var s = i / n; pts.push([v.x + Math.sin(th) * s * v.len + damp * Math.pow(s, 1.5) * v.w * 3 * Math.sin(t * 0.5 + v.ph + s * 2.2), s * v.len * Math.cos(th)]); }
+    g.strokeStyle = nmix(v.col, F.nk); g.lineWidth = v.w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(pts[0][0], -5);
     for (i = 1; i <= n; i++) g.lineTo(pts[i][0], pts[i][1]);
-    g.stroke(); g.fillStyle = v.col;
+    g.stroke(); g.fillStyle = nmix(v.col, F.nk);
     for (i = 2; i <= n; i += 2) { g.beginPath(); g.ellipse(pts[i][0] + (i % 4 ? 1 : -1) * v.w * 1.3, pts[i][1], v.w * 1.5, v.w * 0.8, (i % 4 ? 0.5 : -0.5), 0, 7); g.fill(); }
   }
 
@@ -1133,8 +1165,18 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     p.fillStyle = '#FFFFFF'; p.beginPath(); p.moveTo(w * 0.24, h * 0.14); p.lineTo(w * 0.3, h * 0.03); p.lineTo(w * 0.7, h * 0.03); p.lineTo(w * 0.74, h * 0.13); p.closePath(); p.fill();
   }
   function buildArctic() {
-    var r = rng(66561), L = A.layers, iceY = A.iceY = H * 0.43, waterY = A.waterY = H * 0.488, bedY = A.bedY = H * 0.93, i;
-    L.bg = layer(function (g) {
+    var r = rng(66561), L = A.layers, iceY = A.iceY = H * 0.43, waterY = A.waterY = H * 0.488, bedY = A.bedY = H * 0.93, i, r2 = rng(4242), ice, water;
+    A.sun = { x: W * 0.64, y: H * 0.105, r: U * 0.065 };
+    A.holes = [0.27, 0.405, 0.665].map(function (q) { return { x: W * q, y: iceY + H * 0.012 }; });
+    L.bgD = layer(function (g) {                       // the long polar day
+      var cols = ['#7CC3EA', '#93CFEF', '#ABDBF3', '#C3E6F6', '#DAF0F9', '#EEF8FB'], ms = A.sun.r * 2;
+      g.fillStyle = cols[0]; g.fillRect(0, 0, W, H);
+      for (i = 1; i < cols.length; i++) { g.save(); g.shadowColor = 'rgba(30,90,140,.14)'; g.shadowBlur = 9 * DPR; g.shadowOffsetY = -2 * DPR; g.fillStyle = cols[i]; wavy(g, iceY * (0.06 + 0.185 * i), H * 0.012, r2); g.fill(); g.restore(); }
+      g.fillStyle = 'rgba(255,244,190,.45)'; g.beginPath(); g.arc(A.sun.x, A.sun.y, ms * 0.8, 0, 7); g.fill();
+      piece(g, A.sun.x - ms / 2, A.sun.y - ms / 2, ms, ms, function (p) { p.fillStyle = '#FFE680'; p.beginPath(); p.arc(ms / 2, ms / 2, ms * 0.46, 0, 7); p.fill(); });
+      [[0.31, 0.06, 1], [0.47, 0.2, 0.7]].forEach(function (q) { var cw = U * 0.3 * q[2], ch = cw * 0.4; piece(g, W * q[0] - cw / 2, H * q[1], cw, ch, function (p) { p.fillStyle = '#FFFFFF'; [[0.28, 0.62, 0.26, 0.34], [0.52, 0.46, 0.3, 0.44], [0.76, 0.66, 0.22, 0.3]].forEach(function (e) { p.beginPath(); p.ellipse(cw * e[0], ch * e[1], cw * e[2], ch * e[3], 0, 0, 7); p.fill(); }); }); });
+    });
+    L.bgN = layer(function (g) {
       var cols = ['#182552', '#21376B', '#2B4F82', '#3A6F95', '#5E97A6', '#A9CBC0'];
       g.fillStyle = cols[0]; g.fillRect(0, 0, W, H);
       for (i = 1; i < cols.length; i++) {
@@ -1144,11 +1186,11 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       g.fillStyle = 'rgba(255,255,255,.85)';
       for (i = 0; i < 46; i++) { g.beginPath(); g.arc(W * r(), iceY * 0.62 * r(), 0.7 + r() * 1.3, 0, 7); g.fill(); }
       var ms = U * 0.13;
-      piece(g, W * 0.8, H * 0.05, ms, ms, function (p) { p.fillStyle = '#FBF3D0'; p.beginPath(); p.arc(ms / 2, ms / 2, ms * 0.46, 0, 7); p.fill(); p.fillStyle = '#EFE3B4'; p.beginPath(); p.arc(ms * 0.62, ms * 0.4, ms * 0.08, 0, 7); p.arc(ms * 0.4, ms * 0.64, ms * 0.06, 0, 7); p.fill(); });
+      piece(g, A.sun.x - ms / 2, A.sun.y - ms / 2, ms, ms, function (p) { p.fillStyle = '#FBF3D0'; p.beginPath(); p.arc(ms / 2, ms / 2, ms * 0.46, 0, 7); p.fill(); p.fillStyle = '#EFE3B4'; p.beginPath(); p.arc(ms * 0.62, ms * 0.4, ms * 0.08, 0, 7); p.arc(ms * 0.4, ms * 0.64, ms * 0.06, 0, 7); p.fill(); });
     });
     A.perches = [{ x: W * 0.13, w: U * 0.3, h: U * 0.17 }, { x: W * 0.52, w: U * 0.24, h: U * 0.11 }, { x: W * 0.88, w: U * 0.3, h: U * 0.21 }];
     A.perches.forEach(function (p) { p.y = iceY + H * 0.008 - p.h * 0.97; });
-    L.ice = layer(function (g) {
+    ice = layer(function (g) {
       [[0.3, 0.2, 0.11], [0.42, 0.13, 0.07], [0.68, 0.24, 0.13], [0.02, 0.16, 0.08], [0.97, 0.14, 0.06]].forEach(function (q, k) {       // far icebergs on the horizon
         var w = U * q[1] * 1.6, h = U * q[2] * 1.5;
         piece(g, W * q[0] - w / 2, iceY + H * 0.01 - h, w, h, function (p) { berg(p, w, h, r, k % 2 ? '#9FC3DA' : '#B4D2E4', k % 2 ? '#7FA9C6' : '#93B9D2'); });
@@ -1158,8 +1200,12 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       g.strokeStyle = 'rgba(120,170,200,.6)'; g.lineWidth = Math.max(1.2, U * 0.004); g.lineCap = 'round';
       for (i = 0; i < 9; i++) { var cx = W * r(), cy = iceY + H * 0.028; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + (r() - 0.5) * 8, cy + H * (0.012 + r() * 0.02)); g.stroke(); }
       A.perches.forEach(function (p) { piece(g, p.x - p.w / 2, p.y, p.w, p.h, function (c) { hummock(c, p.w, p.h); }); });
+      A.holes.forEach(function (q) {                    // where the lemmings come and go
+        g.fillStyle = '#FFFFFF'; g.beginPath(); g.ellipse(q.x, q.y - U * 0.004, U * 0.045, U * 0.018, 0, 0, 7); g.fill();
+        g.fillStyle = '#6F8FA8'; g.beginPath(); g.ellipse(q.x, q.y, U * 0.022, U * 0.009, 0, 0, 7); g.fill();
+      });
     });
-    L.water = layer(function (g) {
+    water = layer(function (g) {
       var cols = ['#3C97B6', '#2E82A8', '#246C97', '#1B5884', '#174A72'], depth = bedY - waterY, x;
       for (i = 0; i < cols.length; i++) {
         g.save(); g.shadowColor = 'rgba(6,30,60,.25)'; g.shadowBlur = 8 * DPR; g.shadowOffsetY = -2 * DPR;
@@ -1181,15 +1227,20 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     fg.fillStyle = '#FFFFFF'; fg.fillRect(fw * 0.05, 0, fw * 0.9, fh * 0.12);
     grain(fg, fc.width, fc.height);
     A.floe = { img: fc, x: W * 0.8 - fw / 2, w: fw, h: fh, y: waterY - fh * 0.3 };
+    A.floe.imgN = document.createElement('canvas'); A.floe.imgN.width = fc.width; A.floe.imgN.height = fc.height;
+    fg = A.floe.imgN.getContext('2d'); fg.drawImage(fc, 0, 0); fg.globalCompositeOperation = 'source-atop'; fg.fillStyle = 'rgba(14,22,70,0.36)'; fg.fillRect(0, 0, fc.width, fc.height);
+    L.fore = stack([ice, water]); L.foreN = stack([ice, water], 'rgba(14,22,70,0.38)'); ice.width = ice.height = water.width = water.height = 1;
     A.flakes = []; A.rings = []; A.puffs = [];
+    arcticBuildLife();
   }
   function floeTop(t) { return A.floe.y + Math.sin(t * 0.8) * H * 0.004; }
-  function drawAurora(g, t) {
-    var cols = ['rgba(104,236,170,', 'rgba(86,214,204,', 'rgba(176,146,238,'], k, x;
+  function drawAurora(g, t, f) {
+    var cols = f > 0.3 ? ['rgba(124,246,180,', 'rgba(240,150,220,', 'rgba(186,156,248,'] : ['rgba(104,236,170,', 'rgba(86,214,204,', 'rgba(176,146,238,'], k, x;
+    f = f || 0;
     for (k = 0; k < 3; k++) {
-      var base = A.iceY * (0.3 + 0.17 * k), amp = A.iceY * 0.06, hgt = A.iceY * (0.34 - 0.05 * k), kf = (2.2 + k * 0.9) * Math.PI / W;
+      var base = A.iceY * (0.3 + 0.17 * k), amp = A.iceY * 0.06 * (1 + 0.9 * f), hgt = A.iceY * (0.34 - 0.05 * k), kf = (2.2 + k * 0.9) * Math.PI / W;
       var gr = g.createLinearGradient(0, base - hgt, 0, base + amp);
-      gr.addColorStop(0, cols[k] + '0)'); gr.addColorStop(1, cols[k] + (0.62 - 0.1 * k) + ')');
+      gr.addColorStop(0, cols[k] + '0)'); gr.addColorStop(1, cols[k] + Math.min(0.95, (0.62 - 0.1 * k) * (1 + 0.5 * f)) + ')');
       g.fillStyle = gr; g.beginPath(); g.moveTo(-10, base - hgt - amp); g.lineTo(W + 10, base - hgt - amp);
       for (x = W + 10; x >= -34; x -= 24) g.lineTo(x, base + amp * Math.sin(x * kf + t * 0.1 * (k + 1) + k * 2.1) + amp * 0.45 * Math.sin(x * kf * 2.3 - t * 0.17 + k));
       g.closePath(); g.fill();
@@ -1198,6 +1249,1363 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   function flake(x, y) { A.flakes.push({ x: x, y: y, v: 14 + Math.random() * 16, ph: Math.random() * 6, s: 1.4 + Math.random() * 2 }); }
   function ripple(x) { A.rings.push({ x: x, y: A.waterY + H * 0.004, r: 3, life: 0.9 }); }
   function spout(x, y, n) { for (var i = 0; i < n; i++) A.puffs.push({ x: x + (Math.random() - 0.5) * 8, y: y, vx: (Math.random() - 0.5) * 26, vy: -(40 + Math.random() * 50), r: 2 + Math.random() * 2.6, life: 0.9 + Math.random() * 0.4 }); }
+
+  /* ---------------- shared by the reef, the rainforest and the Arctic ---------------- */
+  // Which animal each of the first sheets is. These three places were built before animals had ways of their own.
+  var SP = { 1: 'angel', 2: 'jellyf', 3: 'whale', 4: 'seal', 5: 'crab', 6: 'seasnake', 7: 'iguana', 8: 'shark', 9: 'octopus', 10: 'turtle', 11: 'seahorse', 12: 'puffer',
+    13: 'macaw', 14: 'toucan', 15: 'morpho', 16: 'sloth', 17: 'monkey', 18: 'treefrog', 19: 'dartfrog', 20: 'basilisk', 21: 'viper', 22: 'jaguar',
+    23: 'pbear', 24: 'fox', 25: 'hare', 26: 'muskox', 27: 'walrus', 28: 'puffin', 29: 'narwhal', 30: 'beluga', 31: 'orca', 32: 'snowy', 33: 'tern' };
+  var SPON = { reef: 1, arctic: 1, forest: 1 };
+  function spOf(rec) { var id = rec.sheet, s = SP[id]; var home = id <= 12 ? 'reef' : id <= 22 ? 'forest' : 'arctic'; return s && SPON[home] && (rec.place || 'reef') === home ? s : null; }
+  function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function stack(list, tint) {                         // several finished layers pressed into one, with a wash of night over them if asked
+    var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; var g = c.getContext('2d');
+    list.forEach(function (l) { g.drawImage(l, 0, 0); });
+    if (tint) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = tint; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
+    g.scale(DPR, DPR); c.g = g; return c;
+  }
+  function fxBit(P, k, x, y, vx, vy, r, life, col) { var b = { k: k, x: x, y: y, vx: vx, vy: vy, r: r, life: life, l0: life, col: col, ph: Math.random() * 6 }; if (P.bits.length < 240) P.bits.push(b); return b; }
+  function fxNote(P, x, y, txt, col) { if (P.notes.length < 12) P.notes.push({ x: x, y: y, txt: txt, life: 1.9, col: col || '#FFFFFF' }); }
+  function fxZ(P, c, dt, x, y) { c.zt = (c.zt || 0) - dt; if (c.zt < 0) { c.zt = 1.7 + Math.random(); if (P.zs.length < 30) P.zs.push({ x: x === undefined ? c.x + c.dw * 0.2 : x, y: y === undefined ? c.y - c.dh * 0.3 : y, life: 2.4, ph: Math.random() * 6 }); } }
+  function fxRing(P, x, y, flat, grow) { if (P.fr.length < 40) P.fr.push({ x: x, y: y, r: 4, life: 1, flat: flat || 0.25, gr: grow || 26 }); }
+  function fxDraw(P, dt, t) {
+    var g = ctx, i, b, a, fs = Math.max(15, Math.min(26, U * 0.045));
+    for (i = P.bits.length - 1; i >= 0; i--) {
+      b = P.bits[i]; b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.k === 1) b.vy += 420 * dt;
+      else if (b.k === 2) b.x += Math.sin(t * 1.6 + b.ph) * 16 * dt;
+      else if (b.k === 3) b.x += Math.sin(t * 6 + b.ph) * 10 * dt;
+      else if (b.k === 4) { b.r += (b.gr || 7) * dt; b.vx *= 1 - Math.min(1, dt * 1.6); b.vy *= 1 - Math.min(1, dt * 1.6); }
+      else if (b.k === 6) b.x += Math.sin(t * 3 + b.ph) * 12 * dt;
+      if (b.life <= 0 || b.fl !== undefined && (b.k === 3 ? b.y < b.fl : b.vy > 0 && b.y > b.fl)) { P.bits.splice(i, 1); continue; }
+      a = Math.min(1, b.life / Math.min(0.6, b.l0)); g.fillStyle = b.col;
+      if (b.k === 4) { g.globalAlpha = Math.min(1, b.life / b.l0 * 1.5); g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); }
+      else if (b.k === 2) { g.globalAlpha = a; g.save(); g.translate(b.x, b.y); g.rotate(Math.sin(t * 1.4 + b.ph) * 0.9); g.beginPath(); g.ellipse(0, 0, b.r, b.r * 0.45, 0, 0, 7); g.fill(); g.restore(); }
+      else if (b.k === 3) { g.globalAlpha = 0.85 * a; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.2; g.stroke(); }
+      else if (b.k === 5) { g.globalAlpha = a * (0.55 + 0.45 * Math.sin(t * 9 + b.ph)); g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); }
+      else if (b.k === 6) {                          // a note of music
+        g.globalAlpha = a; g.strokeStyle = b.col; g.lineWidth = Math.max(2, b.r * 0.28); g.lineCap = 'round';
+        g.beginPath(); g.ellipse(b.x, b.y, b.r, b.r * 0.72, -0.4, 0, 7); g.fill();
+        g.beginPath(); g.moveTo(b.x + b.r * 0.85, b.y - b.r * 0.2); g.lineTo(b.x + b.r * 0.85, b.y - b.r * 2.9); g.quadraticCurveTo(b.x + b.r * 2.2, b.y - b.r * 2.5, b.x + b.r * 1.9, b.y - b.r * 1.5); g.stroke();
+      } else { g.globalAlpha = Math.min(0.95, b.life * 2); g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); }
+    }
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2;
+    for (i = P.fr.length - 1; i >= 0; i--) { b = P.fr[i]; b.life -= dt; b.r += b.gr * dt; if (b.life <= 0) { P.fr.splice(i, 1); continue; } g.globalAlpha = Math.min(1, b.life * 1.6); g.beginPath(); g.ellipse(b.x, b.y, b.r, b.r * b.flat, 0, 0, 7); g.stroke(); }
+    g.font = '800 ' + fs + 'px Grandstander, ui-rounded, sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.lineJoin = 'round';
+    for (i = P.notes.length - 1; i >= 0; i--) {
+      b = P.notes[i]; b.life -= dt; b.y -= 16 * dt; if (b.life <= 0) { P.notes.splice(i, 1); continue; }
+      g.globalAlpha = Math.min(1, b.life); g.strokeStyle = 'rgba(30,50,80,.62)'; g.fillStyle = b.col; a = cl(b.x, fs * 2.8, W - fs * 2.8);
+      g.strokeText(b.txt, a, Math.max(fs * 1.2, b.y)); g.fillText(b.txt, a, Math.max(fs * 1.2, b.y));
+    }
+    g.lineWidth = 3;
+    for (i = P.zs.length - 1; i >= 0; i--) {
+      b = P.zs[i]; b.life -= dt; b.y -= 13 * dt; b.x += Math.sin(t * 2 + b.ph) * 8 * dt; if (b.life <= 0) { P.zs.splice(i, 1); continue; }
+      g.globalAlpha = Math.min(1, b.life); g.strokeStyle = 'rgba(40,40,80,.55)'; g.fillStyle = '#FFFFFF'; g.strokeText('z', b.x, b.y); g.fillText('z', b.x, b.y);
+    }
+    g.textAlign = 'start'; g.globalAlpha = 1;
+  }
+  /* A shoal of small fish that keeps together, and bursts apart when something big comes by. */
+  function schoolNew(n, seed) {
+    var r = rng(seed), f = [], i; for (i = 0; i < n; i++) f.push({ ox: (r() - 0.5) * 2, oy: (r() - 0.5) * 2, ph: r() * 6 });
+    return { x: W * 0.5, y: H * 0.6, tx: W * 0.5, ty: H * 0.6, dir: 1, face: 1, scat: 0, tight: 0, wait: 0, fish: f };
+  }
+  function schoolStep(S, dt, box, sp) {
+    var dx = S.tx - S.x, dy = S.ty - S.y, d = Math.hypot(dx, dy), v = (sp || 0.05) * W * (1 + 2.4 * S.scat) * dt;
+    if (d < 8) { S.wait -= dt; if (S.wait < 0) { S.tx = rnd(box[0], box[2]); S.ty = rnd(box[1], box[3]); S.wait = rnd(1, 4); } }
+    else { S.x += dx / d * Math.min(d, v); S.y += dy / d * Math.min(d, v); if (Math.abs(dx) > 4) S.dir = dx > 0 ? 1 : -1; }
+    S.face += (S.dir - S.face) * Math.min(1, dt * 5); S.scat = Math.max(0, S.scat - dt * 0.55); S.tight = Math.max(0, S.tight - dt * 0.8);
+  }
+  function schoolScare(S, x, box) { if (S.scat > 0.5) return; S.scat = 1; S.tx = x < (box[0] + box[2]) / 2 ? rnd((box[0] + box[2]) / 2, box[2]) : rnd(box[0], (box[0] + box[2]) / 2); S.ty = rnd(box[1], box[3]); S.wait = 0; }
+  function schoolDraw(S, t, s, col, back) {
+    var g = ctx, sp = s * (2.4 - 1.5 * S.tight + 3 * S.scat), i, f, x, y, d = S.face < 0 ? -1 : 1;
+    for (i = 0; i < S.fish.length; i++) {
+      f = S.fish[i]; x = S.x + f.ox * sp * 1.6 + Math.sin(t * 1.3 + f.ph) * s * 0.4; y = S.y + f.oy * sp * 0.8 + Math.cos(t * 1.7 + f.ph) * s * 0.3;
+      g.fillStyle = col; g.beginPath(); g.ellipse(x, y, s * 0.5, s * 0.2, 0, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(x - d * s * 0.42, y); g.lineTo(x - d * s * 0.78, y - s * 0.2 + Math.sin(t * 14 + f.ph) * s * 0.06); g.lineTo(x - d * s * 0.78, y + s * 0.2 + Math.sin(t * 14 + f.ph) * s * 0.06); g.closePath(); g.fill();
+      g.fillStyle = back; g.beginPath(); g.ellipse(x, y - s * 0.08, s * 0.4, s * 0.09, 0, Math.PI, 0); g.fill();
+    }
+  }
+
+  /* ---------------- the reef: every animal in its own way ---------------- */
+  var RAIR = { whale: 30, seal: 18, seasnake: 26, iguana: 13, turtle: 34 };      // these breathe air: about how many seconds between trips up to the surface
+  var RIDLE = { roam: 1, graze: 1, munch: 1, nap: 1, tograss: 1, tonap: 1, tocoral: 1, probe: 1, toprobe: 1, sing: 1 };
+  var RZ = { octopus: 0.9, iguana: 0.86, seahorse: 0.92, turtle: 0.8 };            // these come right down onto the sand, so they live at the front
+  function rfBox() { return [W * 0.12, H * 0.2, W * 0.88, R.floorY - H * 0.14]; }
+  function rfClear() { var a = $('brand').getBoundingClientRect(), b = $('go').getBoundingClientRect(); return [a.width ? Math.min(W * 0.42, a.right + 12) : W * 0.06, b.width ? Math.max(W * 0.58, b.left - 12) : W * 0.94]; }
+  function rfBubbles(x, y, n) { for (var i = 0; i < n; i++) fxBit(R, 3, x + (Math.random() - 0.5) * 12, y - Math.random() * 8, (Math.random() - 0.5) * 8, -(30 + Math.random() * 30), 2 + Math.random() * 3.5, 7, 'rgba(255,255,255,.4)').fl = R.sy; }
+  function rfSand(x, y, n) { for (var i = 0; i < n; i++) fxBit(R, 4, x + (Math.random() - 0.5) * 18, y - Math.random() * 6, (Math.random() - 0.5) * 40, -(8 + Math.random() * 16), 3 + Math.random() * 3, 1.3, 'rgba(243,221,163,.7)'); }
+  function rfInk(x, y) { for (var i = 0; i < 8; i++) fxBit(R, 4, x + (Math.random() - 0.5) * 18, y + (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 60, (Math.random() - 0.5) * 40, 5 + Math.random() * 6, 2.8, 'rgba(44,32,66,.4)').gr = 11; }
+  function rfSpot(c, deep) { var m = c.dw * 0.55; c.tx = rnd(m, W - m); c.ty = c.top + (deep ? 0.4 + 0.6 * Math.random() : Math.random()) * Math.max(4, c.bot - c.top); }
+  function rfShark(c, rad) { for (var i = 0; i < R.sharks.length; i++) if (Math.hypot(R.sharks[i].x - c.x, R.sharks[i].y - c.y) < rad * W) return R.sharks[i]; return null; }
+  function rfHold(h, t) { var k = h.k, s = h.s; return [k.x + Math.pow(s, 1.4) * k.w * 1.6 * Math.sin(t * 0.55 + k.ph + s * 2.6), R.floorY + H * 0.05 - s * k.h]; }
+  function rfUp(c) { var q = rfClear(), h = c.dw * 0.5; c.tx = cl(c.x + c.dir * W * 0.06, Math.min(q[0] + h, W * 0.5), Math.max(q[1] - h, W * 0.5)); c.ty = R.sy + c.dh * 0.3; c.state = 'up'; }
+  function rfFood(c) { var best = null, bd = 1e9, i, f, d; for (i = 0; i < R.food.length; i++) { f = R.food[i]; if (f.gone) continue; d = Math.hypot(f.x - c.x, f.y - c.y); if (d < bd) { bd = d; best = f; } } return best; }
+  function rfFeed(c, dt) {                             // true while there is still something to eat
+    var f = rfFood(c); if (!f) return false;
+    c.tx = f.x; c.ty = cl(f.y, c.top - c.dh * 0.3, c.bot);
+    if (c.eat > 0) { c.eat -= dt; c.ang += (-0.25 * c.dir - c.ang) * Math.min(1, dt * 8); return true; }         // a moment to swallow
+    if (rvCruise(c, dt, 0.12) || Math.hypot(f.x - c.x, f.y - c.y) < c.dw * 0.16) { f.gone = true; c.eat = 0.45; c.pop = Math.max(c.pop, 0.3); }
+    return true;
+  }
+  function reefBuildLife(r) {
+    var floorY = R.floorY, i, s3 = U * 0.2, s1 = U * 0.3, s2 = U * 0.24;
+    R.sy = H * 0.028; R.bits = []; R.notes = []; R.zs = []; R.fr = []; R.food = []; R.play = null; R.sharks = []; R.angels = [];
+    R.clam = { x: W * 0.215, y: H * 0.93, w: U * 0.12, open: 0.2, to: 1, hold: 0, gleam: 0 };
+    R.anem = { x: W * 0.665, y: H * 0.925, r: U * 0.055, tuck: 0, out: 0, tuckT: 0, outT: 0 };
+    R.eels = []; for (i = 0; i < 5; i++) R.eels.push({ x: W * (0.345 + i * 0.022), y: H * (0.905 + (i % 2) * 0.014), h: U * (0.11 + 0.03 * ((i * 7) % 3)), w: Math.max(4, U * 0.014), up: 1, duck: 0, ph: i * 1.3 });
+    R.grass = [W * 0.285, W * 0.735];
+    R.grass.forEach(function (gx, k) { for (i = 0; i < 5; i++) R.kelpFront.push({ x: gx + (i - 2) * U * 0.016, h: H * (0.15 + 0.03 * ((i * 3 + k) % 4)), w: U * 0.016, ph: i * 0.8 + k * 2, col: i % 2 ? '#5DBB6A' : '#49A65C', grass: true }); });
+    R.holds = [{ k: R.kelpFront[1], s: 0.55 }, { k: R.kelpFront[3], s: 0.6 }, { k: R.kelpFront[R.kelpFront.length - 8], s: 0.9 }, { k: R.kelpFront[R.kelpFront.length - 3], s: 0.9 }];
+    R.corals = [[W * 0.2, floorY - H * 0.1 - s2 * 0.95], [W * 0.9, floorY - H * 0.1 - s1 * 0.62], [W * 0.8, floorY - H * 0.06 - s2 * 0.75], [W * 0.065, floorY - H * 0.14 - s1 * 0.72], [W * 0.56, floorY - H * 0.045 - s3 * 0.3]];
+    R.worms = [];
+    [[W * 0.13, '#F6A24B', '#FBD08A'], [W * 0.56, '#7FD1E8', '#C8EEF7']].forEach(function (q, k) {
+      var top = floorY - H * (k ? 0.03 : 0.02) - s3 * 0.24;
+      [[-0.2, 0.09], [0.02, 0.02], [0.23, 0.1]].forEach(function (o, j) { R.worms.push({ x: q[0] + o[0] * s3, y: top + o[1] * s3, s: U * 0.03, col: q[1], col2: q[2], open: 1, wait: 0, g: k, ph: j }); });
+    });
+    R.school = schoolNew(13, 4411);
+    R.rays = [0.16, 0.37, 0.55, 0.78];
+  }
+  function reefTick(dt) {
+    var S = R.school, i, k, c, e, C = R.clam, A2 = R.anem, near, low = [], f;
+    R.sharks = []; R.angels = [];
+    for (i = 0; i < creatures.length; i++) { c = creatures[i]; if (c.place !== 'reef') continue; if (c.sp === 'shark') R.sharks.push(c); if (c.sp === 'angel') R.angels.push(c); if (c.y > R.floorY - H * 0.16) low.push(c); }
+    R.angels.sort(function (a, b) { return a.rec.id - b.rec.id; });
+    schoolStep(S, dt, rfBox(), 0.045);
+    for (i = 0; i < R.sharks.length; i++) if (Math.hypot(R.sharks[i].x - S.x, R.sharks[i].y - S.y) < W * 0.14) schoolScare(S, R.sharks[i].x, rfBox());
+    for (i = 0; i < R.eels.length; i++) {                // garden eels sink into the sand when anything comes close
+      e = R.eels[i]; e.duck -= dt; near = e.duck > 0;
+      for (k = 0; k < low.length && !near; k++) if (Math.abs(low[k].x - e.x) < W * 0.012 + low[k].dw * 0.42) near = true;
+      for (k = 0; k < R.sharks.length && !near; k++) if (Math.abs(R.sharks[k].x - e.x) < W * 0.15 && R.sharks[k].y > H * 0.52) near = true;
+      e.up += ((near ? 0.06 : 1) - e.up) * Math.min(1, dt * (near ? 9 : 0.9));
+    }
+    C.hold -= dt; C.gleam = Math.max(0, C.gleam - dt);
+    if (C.hold <= 0) { near = false; for (k = 0; k < low.length; k++) if (Math.abs(low[k].x - C.x) < C.w * 0.5 + low[k].dw * 0.35) near = true; C.to = near ? 0.06 : 1; }
+    C.open += (C.to - C.open) * Math.min(1, dt * (C.to < C.open ? 9 : 1.1));
+    A2.tuckT -= dt; A2.outT -= dt; A2.tuck += ((A2.tuckT > 0 ? 1 : 0) - A2.tuck) * Math.min(1, dt * (A2.tuckT > 0 ? 10 : 1.5)); A2.out += ((A2.outT > 0 ? 1 : 0) - A2.out) * Math.min(1, dt * 3);
+    for (i = 0; i < R.worms.length; i++) {               // Christmas tree worms snap shut, then come back out one at a time
+      e = R.worms[i]; e.wait -= dt;
+      if (e.wait <= 0) for (k = 0; k < creatures.length; k++) { c = creatures[k]; if (c.place === 'reef' && Math.hypot(c.x - e.x, c.y - e.y) < c.dw * 0.3) { e.wait = 1.6 + e.ph * 0.6; break; } }
+      e.open += ((e.wait > 0 ? 0 : 1) - e.open) * Math.min(1, dt * (e.wait > 0 ? 14 : 1.4));
+    }
+    for (i = R.food.length - 1; i >= 0; i--) { f = R.food[i]; f.y += f.v * dt; f.x += Math.sin(tNow * 1.4 + f.ph) * 9 * dt; if (f.gone || f.y > R.floorY + H * 0.03) R.food.splice(i, 1); }
+    if (R.food.length && S.scat < 0.1) { S.tx = R.food[0].x; S.ty = cl(R.food[0].y, H * 0.14, R.floorY - H * 0.14); S.wait = 1; }
+    if (R.play) { R.play.y -= 26 * dt; if (tNow > R.play.until || R.play.y < R.sy + 10) R.play = null; }
+  }
+  function reefStart(c) {
+    var s = c.sp; rebase(c);
+    c.state = 'roam'; c.ang = 0; c.sq = 1; c.sqx = 1; c.sc = 1; c.gone = false; c.clipY = null; c.clipE = null; c.pvx = undefined; c.noflip = false; c.wagF = 1; c.timer = rnd(1, 5); c.cool = rnd(4, 12); c.zt = 0; c.poked = false; c.sink = 0; c.eat = 0; c.rush = 0;
+    if (c.y === undefined || !isFinite(c.y)) c.y = c.baseY;
+    c.y = cl(c.y, c.top, c.bot); rfSpot(c, s === 'whale');
+    if (RAIR[s]) c.breath = RAIR[s] * rnd(0.35, 1.1);
+    if (s === 'jellyf' || s === 'octopus' || s === 'crab') c.noflip = true;
+    if (s === 'crab') { c.state = 'stop'; c.y = c.baseY; }
+    if (s === 'octopus') { c.gy = R.floorY + H * 0.055 - c.dh * 0.4; c.y = c.gy; c.state = 'crawl'; c.timer = rnd(5, 10); c.x = cl(c.x, W * 0.46, W * 0.72); }
+    if (s === 'iguana') c.state = 'down';
+    if (s === 'seahorse') { c.hi = Math.floor(Math.random() * R.holds.length); c.state = 'drift'; c.timer = rnd(6, 14); }
+    if (s === 'jellyf') c.state = 'pulse';
+  }
+  function reefPoke(c) {                               // what an animal does when it is tapped
+    var s = c.sp;
+    if (s === 'octopus' || s === 'puffer') c.poked = true;
+    else if (s === 'crab' && c.state === 'stop') { c.state = 'wave'; c.timer = 1.6; }
+    else if (s === 'seal' && c.state === 'roam') { c.state = 'spin'; c.k = 0; c.y0 = c.y; }
+    else if (s === 'whale' && c.state === 'roam') { c.state = 'sing'; c.timer = 5; c.nt = 0; }
+    else if (s === 'jellyf') c.boost = 1.2;
+    else if (s === 'iguana' && c.state === 'graze') c.breath = 0;
+    else if (s === 'shark') c.rush = 1.6;
+    else if (s === 'angel' && c.state === 'roam') { rfSpot(c); c.rush = 0.8; }
+  }
+  function reefUpdate(c, dt, t, m) {
+    var s = c.sp, st = c.state, k4 = Math.min(1, dt * 4), sk, o, q, i, d, S = R.school, gy;
+    if (!s) return false;
+    c.timer -= dt; c.cool -= dt; c.clipY = null; c.wagF = 1;
+    if (RAIR[s]) {                                     // air-breathers have to go up now and then
+      c.breath -= dt;
+      if (st === 'up') { c.wagF = 1.5; c.sq = 1; c.sc = 1; if (rvCruise(c, dt, s === 'whale' ? 0.055 : 0.085)) { c.state = 'breathe'; c.timer = s === 'seasnake' ? 3.4 : s === 'whale' ? 2.8 : 2.2; c.did = false; } c.face += (c.dir - c.face) * k4; return true; }
+      if (st === 'breathe') {
+        c.ang += (-0.3 * c.dir - c.ang) * k4; c.y += (R.sy + c.dh * 0.3 + Math.sin(t * 2 + c.ph) * 1.5 - c.y) * k4; c.wagF = 0.3;
+        if (!c.did && c.timer < 1.5) {
+          c.did = true; fxRing(R, c.x + c.dir * c.dw * 0.3, R.sy + 3, 0.16, 34); fxRing(R, c.x + c.dir * c.dw * 0.3, R.sy + 3, 0.16, 18);
+          if (s === 'iguana') { fxNote(R, c.x + c.dir * c.dw * 0.2, R.sy + H * 0.11, 'achoo!'); for (i = 0; i < 6; i++) fxBit(R, 1, c.x + c.dir * c.dw * 0.42, R.sy + 2, c.dir * rnd(20, 90), -rnd(20, 60), 1.6, 0.5, '#FFFFFF'); }
+          if (s === 'whale') for (i = 0; i < 9; i++) fxBit(R, 4, c.x + c.dir * c.dw * 0.2 + (Math.random() - 0.5) * 20, R.sy + 4, (Math.random() - 0.5) * 50, rnd(4, 24), 4 + Math.random() * 4, 1.4, 'rgba(255,255,255,.6)');
+        }
+        if (c.timer < 0) { c.breath = RAIR[s] * rnd(0.8, 1.25); rfBubbles(c.x + c.dir * c.dw * 0.35, c.y, 4); rfSpot(c, true); c.state = s === 'iguana' ? 'down' : 'roam'; }
+        return true;
+      }
+      if (c.breath < 0 && RIDLE[st]) { rfUp(c); return true; }
+    }
+    switch (s) {
+      case 'angel': case 'puffer':
+        sk = rfShark(c, s === 'angel' ? 0.17 : 0.2);
+        if (s === 'puffer') {                          // blows itself up into a prickly ball
+          if ((sk || c.poked) && st !== 'puff') { c.state = st = 'puff'; c.timer = 3.6; c.poked = false; rfBubbles(c.x, c.y, 4); }
+          if (st === 'puff') { c.sc += (1.5 - c.sc) * Math.min(1, dt * 7); c.ang += dt * 0.55 * c.dir; c.y += Math.sin(t * 1.4 + c.ph) * H * 0.0006; c.wagF = 0.2; if (sk) c.timer = Math.max(c.timer, 1.6); if (c.timer < 0) c.state = 'deflate'; break; }
+          if (st === 'deflate') { c.sc += (1 - c.sc) * Math.min(1, dt * 2.2); c.ang += (0 - c.ang) * k4; if (Math.random() < dt * 9) rfBubbles(c.x + c.dir * c.dw * 0.4, c.y, 1); if (c.sc < 1.03) { c.sc = 1; c.ang = 0; rfSpot(c); c.state = 'roam'; } break; }
+        } else if (sk && st !== 'dart' && st !== 'hide') {   // an angelfish bolts for the coral
+          q = R.corals[0]; for (i = 1; i < R.corals.length; i++) if (Math.abs(R.corals[i][0] - c.x) < Math.abs(q[0] - c.x) && (R.corals[i][0] - sk.x) * (c.x - sk.x) > 0) q = R.corals[i];
+          c.tx = q[0]; c.ty = Math.min(c.bot, q[1]); c.state = st = 'dart';
+        }
+        if (st === 'dart') { if (rvCruise(c, dt, 0.26)) { c.state = 'hide'; c.timer = rnd(2.2, 4); } }
+        else if (st === 'hide') { c.sc += (0.84 - c.sc) * k4; c.ang += (0 - c.ang) * k4; if (c.timer < 0 && !rfShark(c, 0.26)) { c.sc = 1; rfSpot(c); c.state = 'roam'; } }
+        else if (st === 'feed') { if (!rfFeed(c, dt)) { rfSpot(c); c.state = 'roam'; } }
+        else if (st === 'tocoral') { if (rvCruise(c, dt, 0.06)) { c.state = 'nibble'; c.timer = rnd(2.5, 4.5); } }
+        else if (st === 'nibble') {
+          c.ang += (0.5 * c.dir - c.ang) * k4; c.x = c.tx + Math.sin(t * 9 + c.ph) * 2.2; c.y = c.ty + Math.abs(Math.sin(t * 9 + c.ph)) * 2;
+          if (Math.random() < dt * 2) fxBit(R, 2, c.x + c.dir * c.dw * 0.4, c.y + c.dh * 0.2, rnd(-8, 8), 10, 2, 1.2, '#F6C9A0').fl = R.floorY;
+          if (c.timer < 0) { rfSpot(c); c.state = 'roam'; }
+        } else {
+          c.sc += (1 - c.sc) * k4; i = s === 'angel' ? R.angels.indexOf(c) : 0; o = i > 0 ? R.angels[0] : null;
+          if (o && (o.state === 'roam' || o.state === 'tocoral')) {      // angelfish keep together, the first one leading
+            c.tx = cl(o.x - o.dir * c.dw * 0.75 * Math.ceil(i / 2), m, W - m); c.ty = cl(o.y + (i % 2 ? -1 : 1) * c.dh * 0.42 * Math.ceil(i / 2), c.top, c.bot);
+            if (!rvCruise(c, dt, Math.hypot(c.tx - c.x, c.ty - c.y) > c.dw ? 0.085 : 0.05)) break;
+            c.dir = o.dir; c.ang += (0 - c.ang) * k4; break;
+          }
+          if (c.rush > 0) c.rush -= dt;
+          if (R.food.length && Math.random() < dt * 1.5) { c.state = 'feed'; break; }
+          if (rvCruise(c, dt, c.rush > 0 ? 0.2 : s === 'angel' ? 0.05 : 0.04)) {
+            if (c.cool < 0) { c.cool = rnd(9, 18); q = R.corals[Math.floor(Math.random() * R.corals.length)]; c.tx = q[0] - c.dir * c.dw * 0.3; c.ty = Math.min(c.bot, q[1]); c.state = 'tocoral'; }
+            else rfSpot(c);
+          }
+          if (s === 'puffer') c.y += Math.sin(t * 2.2 + c.ph) * H * 0.0007;
+        }
+        break;
+      case 'jellyf':
+        var p = (t * 0.42 + c.ph) % 1;
+        c.pulse = c.rest ? 0 : (p < 0.25 ? Math.sin(p / 0.25 * Math.PI / 2) : Math.cos((p - 0.25) / 0.75 * Math.PI / 2));
+        if (c.boost > 0) { c.boost -= dt; c.pulse = Math.abs(Math.sin(t * 9)); c.y -= H * 0.07 * dt; }
+        c.y += (H * 0.014 - H * 0.05 * c.pulse) * dt;
+        if (c.y < c.top) c.rest = true;
+        if (c.y > c.top + (c.bot - c.top) * (0.35 + 0.5 * c.fy)) c.rest = false;
+        c.x += Math.sin(t * 0.13 + c.ph) * W * 0.012 * dt; c.x = cl(c.x, m, W - m);
+        c.sqx = 1 - 0.09 * c.pulse; c.sq = 1 + 0.07 * c.pulse; c.ang = Math.sin(t * 0.3 + c.ph) * 0.05;
+        if (!c.rest && p < 0.03 && Math.random() < 0.3) rfBubbles(c.x, c.y + c.dh * 0.3, 1);
+        return true;
+      case 'whale':
+        if (st === 'sing') {                           // hangs nose-down and sings
+          c.ang += (0.3 * c.dir - c.ang) * Math.min(1, dt * 1.5); c.wagF = 0.2; c.y += Math.sin(t * 0.8 + c.ph) * H * 0.0004; c.nt = (c.nt || 0) - dt;
+          if (c.nt < 0) { c.nt = 0.6; fxBit(R, 6, c.x + c.dir * c.dw * 0.34, c.y - c.dh * 0.2, c.dir * rnd(4, 16), -rnd(20, 32), Math.max(4, U * 0.014), 3.2, ['#FFFFFF', '#FBE7A1', '#F6DDF5'][Math.floor(Math.random() * 3)]); }
+          if (c.timer < 0) { rfSpot(c, true); c.state = 'roam'; }
+        } else if (st === 'under') {                   // goes below the little fish to blow a net of bubbles round them
+          c.tx = cl(S.x, m, W - m); c.ty = Math.min(c.bot, S.y + H * 0.22);
+          if (rvCruise(c, dt, 0.07)) { c.state = 'net'; c.timer = 3.4; c.nt = 0; }
+        } else if (st === 'net') {
+          S.tight = 1; S.tx = S.x; S.ty = S.y; S.wait = 1; c.ang += (-0.25 * c.dir - c.ang) * k4; c.nt -= dt;
+          if (c.nt < 0) { c.nt = 0.07; d = t * 3.4; fxBit(R, 3, S.x + Math.cos(d) * W * 0.075, c.y - c.dh * 0.25 + Math.sin(d) * H * 0.02, 0, -rnd(46, 60), 2.5 + Math.random() * 3, 5, 'rgba(255,255,255,.45)').fl = R.sy; }
+          if (c.timer < 0) { c.state = 'lunge'; c.tx = cl(S.x, m, W - m); c.ty = Math.max(c.top, S.y - H * 0.06); }
+        } else if (st === 'lunge') {
+          S.tight = 1; S.tx = S.x; S.ty = S.y; S.wait = 1; c.wagF = 1.6;
+          if (rvCruise(c, dt, 0.2)) { schoolScare(S, c.x, rfBox()); rfBubbles(c.x, c.y, 8); c.breath = 0; rfUp(c); }
+        } else {
+          if (rvCruise(c, dt, 0.032)) {
+            rfSpot(c, true);
+            if (c.cool < 0) { c.cool = rnd(24, 40); if (Math.random() < 0.5) { c.state = 'sing'; c.timer = rnd(5, 7); c.nt = 0; } else c.state = 'under'; }
+          }
+        }
+        break;
+      case 'seal':
+        sk = rfShark(c, 0.15);
+        if (st === 'spin') {                           // a roll, just for the fun of it
+          c.k += dt / 1.1; c.ang = c.dir * c.k * 6.283; c.x = cl(c.x + c.dir * 0.07 * W * dt, m, W - m); c.y = cl(c.y0 - Math.sin(c.k * Math.PI) * c.dh * 0.8, c.top, c.bot + c.dh);
+          if (c.k >= 1) { c.ang = 0; rfSpot(c); c.state = 'roam'; }
+        } else if (st === 'chase' && R.play) {
+          c.tx = cl(R.play.x, m, W - m); c.ty = cl(R.play.y, c.top - c.dh * 0.3, c.bot);
+          if (rvCruise(c, dt, 0.2)) {                   // pops the bubbles with its nose
+            for (i = R.bubbles.length - 1; i >= 0; i--) if (Math.hypot(R.bubbles[i].x - c.x, R.bubbles[i].y - c.y) < c.dw * 0.9) { fxRing(R, R.bubbles[i].x, R.bubbles[i].y, 1, 40); R.bubbles.splice(i, 1); }
+            R.play = null; c.state = 'spin'; c.k = 0; c.y0 = c.y;
+          }
+        } else {
+          if (st === 'chase') c.state = 'roam';
+          if (sk) { c.tx = cl(c.x + (c.x > sk.x ? 1 : -1) * W * 0.3, m, W - m); c.rush = 1; }
+          if (R.play && !sk) { c.state = 'chase'; break; }
+          if (c.rush > 0) c.rush -= dt;
+          if (rvCruise(c, dt, c.rush > 0 ? 0.2 : 0.085)) { rfSpot(c); if (c.cool < 0) { c.cool = rnd(7, 14); c.state = 'spin'; c.k = 0; c.y0 = c.y; } }
+          c.y = cl(c.y + Math.sin(t * 2.3 + c.ph) * H * 0.0012, c.top - c.dh * 0.3, c.bot);
+        }
+        break;
+      case 'crab':
+        gy = c.baseY; sk = rfShark(c, 0.22); o = null;
+        for (i = 0; i < creatures.length; i++) { q = creatures[i]; if (q.place === 'reef' && q.sp === 'octopus' && q.state === 'crawl' && Math.abs(q.x - c.x) < W * 0.1) o = q; }
+        if ((sk && sk.y > H * 0.45 || o) && st !== 'bury') { c.state = st = 'bury'; c.timer = rnd(2.6, 4); rfSand(c.x, gy + c.dh * 0.4, 6); }
+        if (st === 'bury') { c.sink += (1 - c.sink) * Math.min(1, dt * 7); c.ang += (0 - c.ang) * k4; if (c.timer < 0 && !sk && !o) c.state = 'unbury'; }
+        else if (st === 'unbury') { c.sink -= dt * 1.6; if (c.sink <= 0) { c.sink = 0; c.state = 'stop'; c.timer = rnd(0.5, 1.5); } }
+        else if (st === 'dash') { c.x += c.dir * 0.17 * W * dt; c.ang = Math.sin(t * 26 + c.ph) * 0.05; if (c.x > W * 0.74) c.dir = -1; if (c.x < W * 0.17) c.dir = 1; if (c.timer < 0 && !(c.x > R.eels[0].x - W * 0.07 && c.x < R.eels[R.eels.length - 1].x + W * 0.07)) { c.state = 'stop'; c.timer = rnd(1, 3.4); } }      // it does not dawdle among the garden eels
+        else if (st === 'wave') { c.ang = Math.sin(t * 9 + c.ph) * 0.14; c.sq = 1 + 0.05 * Math.abs(Math.sin(t * 9 + c.ph)); if (c.timer < 0) { c.sq = 1; c.state = 'stop'; c.timer = rnd(0.6, 2); } }
+        else if (st === 'pick') { c.sq = 1 - 0.07 * Math.abs(Math.sin(t * 7 + c.ph)); if (Math.random() < dt * 2) rfSand(c.x + (Math.random() - 0.5) * c.dw * 0.5, gy + c.dh * 0.42, 1); if (c.timer < 0) { c.sq = 1; c.state = 'stop'; c.timer = rnd(0.6, 2); } }
+        else {
+          c.ang += (0 - c.ang) * k4;
+          if (c.timer < 0) {
+            q = Math.random(); o = false; for (i = 0; i < creatures.length; i++) if (creatures[i] !== c && creatures[i].sp === 'crab' && creatures[i].place === 'reef' && Math.abs(creatures[i].x - c.x) < W * 0.16) o = true;
+            if (o && q < 0.5 || q < 0.2) { c.state = 'wave'; c.timer = rnd(1.4, 2.2); }
+            else if (q < 0.72) { c.state = 'dash'; c.timer = rnd(0.5, 1.3); c.dir = c.x > W * 0.7 ? -1 : c.x < W * 0.2 ? 1 : Math.random() < 0.5 ? -1 : 1; if (c.goX) { c.dir = c.goX > c.x ? 1 : -1; c.timer = Math.min(1.6, Math.abs(c.goX - c.x) / (0.17 * W)); c.goX = 0; } }
+            else { c.state = 'pick'; c.timer = rnd(1.5, 2.6); }
+          }
+        }
+        c.y = gy + c.sink * c.dh * 0.5; if (c.sink > 0.02) c.clipY = gy + c.dh * 0.44;
+        return true;
+      case 'seasnake':
+        if (st === 'toprobe') { if (rvCruise(c, dt, 0.055)) { c.state = 'probe'; c.timer = rnd(2, 3); rfBubbles(c.x + c.dir * c.dw * 0.45, c.y, 3); } }
+        else if (st === 'probe') { c.ang += (0.4 * c.dir - c.ang) * k4; c.x = c.tx + Math.sin(t * 5 + c.ph) * 3; if (c.timer < 0) { rfSpot(c); c.state = 'roam'; } }
+        else if (rvCruise(c, dt, 0.046)) {
+          if (c.cool < 0) { c.cool = rnd(12, 22); q = R.corals[Math.floor(Math.random() * R.corals.length)]; c.tx = q[0] - (q[0] > c.x ? 1 : -1) * c.dw * 0.45; c.ty = Math.min(c.bot, q[1] + c.dh * 0.2); c.state = 'toprobe'; }
+          else rfSpot(c);
+        }
+        break;
+      case 'iguana':
+        q = R.rock; gy = q.top - c.dh * 0.2; d = q.x + (c.fx - 0.5) * q.w * 0.55;
+        if (st === 'graze') {                          // clings to the rock and crops the weed with its blunt nose
+          c.ang += (0.2 * c.dir - c.ang) * k4; c.wagF = 0.15; c.x = d + Math.sin(t * 7 + c.ph) * 1.6; c.y = gy + Math.abs(Math.sin(t * 7 + c.ph)) * 2.2;
+          if (Math.random() < dt * 2.4) fxBit(R, 2, c.x + c.dir * c.dw * 0.42, c.y + c.dh * 0.1, rnd(-10, 10), -rnd(4, 14), 2.2, 1.3, '#57B36A');
+        } else { c.tx = d; c.ty = gy; c.wagF = 1.5; if (rvCruise(c, dt, 0.08)) { c.state = 'graze'; if (c.breath > RAIR.iguana * 1.3) c.breath = RAIR.iguana; } }
+        break;
+      case 'shark':
+        if (c.rush > 0) c.rush -= dt;
+        if (rvCruise(c, dt, c.rush > 0 ? 0.2 : 0.085)) { c.tx = c.x < W / 2 ? W - m - Math.random() * W * 0.14 : m + Math.random() * W * 0.14; c.ty = c.top + Math.random() * Math.max(4, c.bot - c.top) * 0.85; }
+        break;
+      case 'octopus':
+        gy = c.gy; sk = rfShark(c, 0.2); q = R.rock.den;
+        if ((sk && c.cool < 0 || c.poked) && st !== 'jet' && st !== 'sink') {      // a puff of ink, and away
+          c.cool = rnd(14, 22); rfInk(c.x, c.y); c.state = st = 'jet'; c.timer = 0.9; c.jd = sk ? (c.x > sk.x ? 1 : -1) : c.x > W * 0.45 ? -1 : 1; c.clipE = null; c.sc = 1;
+        }
+        c.poked = false;
+        if (st === 'jet') { c.x = cl(c.x + c.jd * 0.3 * W * dt, W * 0.3, W * 0.76); c.y -= H * 0.24 * dt; c.sqx += (0.76 - c.sqx) * k4; c.sq += (1.2 - c.sq) * k4; c.ang += (c.jd * 0.55 - c.ang) * Math.min(1, dt * 8); if (Math.random() < dt * 14) rfBubbles(c.x - c.jd * c.dw * 0.3, c.y + c.dh * 0.3, 1); if (c.timer < 0) c.state = 'sink'; }
+        else if (st === 'sink') { d = Math.abs(Math.sin(t * 2.6 + c.ph)); c.sqx = 1 - 0.08 * d; c.sq = 1 + 0.06 * d; c.ang += (0 - c.ang) * Math.min(1, dt * 2); c.y += H * 0.06 * dt; if (c.y >= gy) { c.y = gy; c.sq = c.sqx = 1; c.state = 'crawl'; c.timer = rnd(5, 10); c.dir = Math.random() < 0.5 ? -1 : 1; } }
+        else if (st === 'toden') { d = q.x - c.x; c.x += (d > 0 ? 1 : -1) * Math.min(Math.abs(d), 0.035 * W * dt); c.y = gy - Math.abs(Math.sin(t * 3 + c.ph)) * c.dh * 0.03; if (Math.abs(d) < 3) { c.state = 'in'; c.timer = rnd(6, 10); } }
+        else if (st === 'in') {                        // squeezes into its hole in the rock, and peeps out
+          c.clipE = { x: q.x, y: q.y, rx: q.rx, ry: q.ry }; c.sc += (0.5 - c.sc) * k4; c.x += (q.x - c.x) * k4;
+          c.y += (q.y + c.dh * 0.16 - (Math.sin(t * 0.8 + c.ph) > 0.3 ? c.dh * 0.1 : 0) - c.y) * k4;
+          if (c.timer < 0) c.state = 'out';
+        } else if (st === 'out') { c.sc += (1 - c.sc) * Math.min(1, dt * 2.5); c.y += (gy - c.y) * k4; c.x += c.dir * 0.02 * W * dt; if (c.sc > 0.8) c.clipE = null; if (c.sc > 0.97) { c.sc = 1; c.clipE = null; c.state = 'crawl'; c.timer = rnd(7, 13); } }
+        else {
+          if (c.pause > 0) c.pause -= dt; else { c.x += c.dir * 0.022 * W * dt; if (Math.random() < dt * 0.12) c.pause = rnd(1, 3); }
+          if (c.x > W * 0.72) c.dir = -1; if (c.x < W * 0.46) c.dir = 1;
+          c.y = gy - (c.pause > 0 ? 0 : Math.abs(Math.sin(t * 2.4 + c.ph)) * c.dh * 0.035); c.ang += (0 - c.ang) * k4;
+          if (c.timer < 0) c.state = 'toden';
+        }
+        return true;
+      case 'turtle':
+        if (st === 'tograss' || st === 'tonap') { if (rvCruise(c, dt, 0.045)) { c.state = st === 'tograss' ? 'munch' : 'nap'; c.timer = st === 'tograss' ? rnd(6, 10) : rnd(8, 12); c.zt = 0.5; } }
+        else if (st === 'munch') {
+          c.ang += (0.3 * c.dir - c.ang) * k4; c.wagF = 0.2; c.x = c.tx + Math.sin(t * 4 + c.ph) * 1.6;
+          if (Math.random() < dt * 2) fxBit(R, 2, c.x + c.dir * c.dw * 0.4, c.y + c.dh * 0.1, rnd(-8, 8), -rnd(4, 12), 2.2, 1.2, '#5DBB6A');
+          if (c.timer < 0) { rfSpot(c); c.state = 'roam'; }
+        } else if (st === 'nap') { c.ang += (0 - c.ang) * k4; c.wagF = 0.1; fxZ(R, c, dt); if (c.timer < 0) { rfSpot(c); c.state = 'roam'; } }
+        else {
+          if (rvCruise(c, dt, 0.036)) {
+            rfSpot(c);
+            if (c.cool < 0) {
+              c.cool = rnd(16, 28);
+              if (Math.random() < 0.65) { d = R.grass[Math.floor(Math.random() * R.grass.length)]; c.tx = d - (d > c.x ? 1 : -1) * c.dw * 0.42; c.ty = R.floorY - c.dh * 0.12; c.state = 'tograss'; }
+              else { c.tx = cl(R.rock.x + R.rock.w * 0.5 + c.dw * 0.5, m, W * 0.7); c.ty = R.floorY + H * 0.04 - c.dh * 0.36; c.state = 'tonap'; }
+            }
+          }
+          c.y += Math.sin(t * 1.7 + c.ph) * H * 0.0008;
+        }
+        break;
+      case 'seahorse':
+        q = rfHold(R.holds[c.hi], t); gy = q[1] - c.dh * 0.36;
+        if (st === 'dance') {                          // two seahorses circle each other on the way up
+          c.k += dt / 6; d = c.k * 9.4 + c.side * Math.PI;
+          c.x = c.mx + Math.cos(d) * c.dw * 0.5; c.y = c.my - Math.sin(c.k * Math.PI) * H * 0.14; c.dir = Math.sin(d) > 0 ? -1 : 1; c.ang = Math.sin(t * 2 + c.ph) * 0.08;
+          if (c.k >= 1) { c.state = 'drift'; c.timer = rnd(8, 16); }
+        } else if (st === 'drift') {                   // lets go, and bobs along upright to the next stem
+          d = Math.hypot(q[0] - c.x, gy - c.y); i = 0.024 * W * dt; c.ang = Math.sin(t * 5 + c.ph) * 0.05;
+          if (Math.abs(q[0] - c.x) > 3) c.dir = q[0] > c.x ? 1 : -1;
+          if (d <= i + 1) { c.state = 'hold'; c.timer = rnd(9, 18); } else { c.x += (q[0] - c.x) / d * i; c.y += (gy - c.y) / d * i + Math.sin(t * 3 + c.ph) * 0.12; }
+        } else {
+          c.x = q[0]; c.y = gy; c.ang = Math.sin(t * 0.55 + R.holds[c.hi].k.ph) * 0.09;
+          if (c.timer < 0 && !rfShark(c, 0.3)) {
+            o = null; for (i = 0; i < creatures.length; i++) if (creatures[i] !== c && creatures[i].place === 'reef' && creatures[i].sp === 'seahorse' && creatures[i].state === 'hold') o = creatures[i];
+            if (o && c.cool < 0) { c.cool = o.cool = rnd(30, 50); c.mx = o.mx = cl((c.x + o.x) / 2, W * 0.2, W * 0.8); c.my = o.my = Math.min(c.y, o.y) - H * 0.02; c.side = 0; o.side = 1; c.k = o.k = 0; c.state = o.state = 'dance'; }
+            else { c.hi = (c.hi + 1 + Math.floor(Math.random() * (R.holds.length - 1))) % R.holds.length; c.state = 'drift'; }
+          }
+        }
+        c.face += (c.dir - c.face) * k4; return true;
+    }
+    c.face += (c.dir - c.face) * k4;
+    return true;
+  }
+  function reefTap(x, y) {
+    var C = R.clam, A2 = R.anem, K = R.rock, i, hit = null, n = 0;
+    if (Math.abs(x - C.x) < C.w * 0.65 && Math.abs(y - (C.y - C.w * 0.14)) < C.w * 0.5) {
+      if (C.to > 0.5 && C.open > 0.5) { C.to = 0.05; C.hold = 3.5; } else { C.to = 1; C.hold = 7; C.gleam = 1.8; }
+      rfBubbles(C.x, C.y - C.w * 0.2, 5); return 'clam';
+    }
+    if (Math.hypot(x - A2.x, y - (A2.y - A2.r * 0.7)) < A2.r * 1.6) { A2.tuckT = 2.6; A2.outT = 3.6; return 'anemone'; }
+    for (i = 0; i < R.worms.length; i++) if (Math.hypot(x - R.worms[i].x, y - (R.worms[i].y - R.worms[i].s * 0.4)) < R.worms[i].s * 2.4) hit = R.worms[i].g;
+    if (hit !== null) { R.worms.forEach(function (w) { if (w.g === hit) w.wait = 2.4 + w.ph * 0.8; }); return 'worms'; }
+    if (x > R.eels[0].x - W * 0.03 && x < R.eels[R.eels.length - 1].x + W * 0.03 && y > R.eels[0].y - U * 0.17 && y < R.eels[0].y + H * 0.06) { R.eels.forEach(function (e, k) { e.duck = 2.6 + k * 0.4; }); rfSand(x, R.eels[0].y, 4); return 'eels'; }
+    if (Math.abs(x - K.x) < K.w * 0.5 && y > K.top - 4 && y < K.y) {
+      rfBubbles(x, y, 4); creatures.forEach(function (c) { if (c.place === 'reef' && c.sp === 'octopus' && c.state === 'in') { c.state = 'out'; c.dir = 1; } });
+      return 'rock';
+    }
+    if (y < R.sy + H * 0.07) {                         // a pinch of food on the water
+      for (i = 0; i < 9; i++) R.food.push({ x: cl(x + (Math.random() - 0.5) * W * 0.2, 10, W - 10), y: R.sy + 3 + Math.random() * 12, v: rnd(12, 26), ph: Math.random() * 6, gone: false });
+      fxRing(R, x, R.sy + 3, 0.16, 30);
+      creatures.forEach(function (c) { if (c.place === 'reef' && (c.sp === 'angel' || c.sp === 'puffer') && (c.state === 'roam' || c.state === 'tocoral' || c.state === 'nibble') && n < 5) { c.state = 'feed'; c.sc = 1; n++; } });
+      return 'food';
+    }
+    if (y > R.floorY + H * 0.015) {
+      rfSand(x, y, 7); hit = null;
+      creatures.forEach(function (c) { if (c.place === 'reef' && c.sp === 'crab' && c.state === 'stop' && (!hit || Math.abs(c.x - x) < Math.abs(hit.x - x))) hit = c; });
+      if (hit && x > W * 0.17 && x < W * 0.74) { hit.goX = x; hit.timer = 0; }
+      return 'sand';
+    }
+    for (i = 0; i < 5; i++) R.bubbles.push({ x: x + (Math.random() - 0.5) * 14, y: y + i * 9, r: 4 + Math.random() * 5, v: 24 + Math.random() * 8, w: Math.random() * 6 });
+    R.play = { x: x, y: y, until: tNow + 7 };
+    if (Math.hypot(x - R.school.x, y - R.school.y) < W * 0.12) schoolScare(R.school, x, rfBox());
+    return 'bubbles';
+  }
+  function rfClown(g, x, y, s, d) {
+    g.save(); g.translate(x, y); g.scale(d, 1);
+    g.fillStyle = '#F58A2E'; g.beginPath(); g.ellipse(0, 0, s * 0.5, s * 0.28, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(-s * 0.4, 0); g.lineTo(-s * 0.72, -s * 0.22); g.lineTo(-s * 0.72, s * 0.22); g.closePath(); g.fill();
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.ellipse(s * 0.16, 0, s * 0.06, s * 0.25, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(-s * 0.16, 0, s * 0.055, s * 0.26, 0, 0, 7); g.fill();
+    g.fillStyle = '#1E2A33'; g.beginPath(); g.arc(s * 0.34, -s * 0.05, Math.max(1, s * 0.05), 0, 7); g.fill(); g.restore();
+  }
+  function reefDrawBack(g, t) {                          // the light from above
+    var i, x, y0 = R.sy;
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    for (i = 0; i < R.rays.length; i++) { x = W * R.rays[i] + Math.sin(t * 0.21 + i * 2.2) * W * 0.03; g.beginPath(); g.moveTo(x - W * 0.025, 0); g.lineTo(x + W * 0.035, 0); g.lineTo(x + W * 0.16, H * 0.82); g.lineTo(x + W * 0.02, H * 0.82); g.closePath(); g.fill(); }
+    g.fillStyle = 'rgba(236,252,248,.6)'; g.beginPath(); g.moveTo(-10, -10);
+    for (x = -10; x <= W + 12; x += 12) g.lineTo(x, y0 + Math.sin(x * 0.03 + t * 1.3) * 2.2 + Math.sin(x * 0.011 - t * 0.7) * 2);
+    g.lineTo(W + 12, -10); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; g.beginPath();
+    for (x = -10; x <= W + 12; x += 12) g.lineTo(x, y0 + Math.sin(x * 0.03 + t * 1.3) * 2.2 + Math.sin(x * 0.011 - t * 0.7) * 2);
+    g.stroke();
+  }
+  function reefDrawWorms(g) {
+    var i, j, w, k;
+    for (i = 0; i < R.worms.length; i++) {
+      w = R.worms[i]; k = w.open;
+      if (k < 0.06) { g.fillStyle = 'rgba(60,40,90,.5)'; g.beginPath(); g.arc(w.x, w.y, w.s * 0.12, 0, 7); g.fill(); continue; }
+      for (j = 0; j < 4; j++) { g.fillStyle = j % 2 ? w.col2 : w.col; g.beginPath(); g.ellipse(w.x, w.y - j * w.s * 0.3 * k, w.s * (0.5 - j * 0.11) * k, w.s * 0.17 * k, 0, 0, 7); g.fill(); }
+    }
+  }
+  function reefDrawFloor(g, t) {                         // the things that live on the sand: a clam, garden eels, an anemone and its two clownfish
+    var C = R.clam, w = C.w, A2 = R.anem, i, e, h, sw, x1, y1, u, n = 9, a, len, ex, ey;
+    g.save(); g.translate(C.x, C.y);
+    g.fillStyle = '#C9B7E4'; g.beginPath(); g.ellipse(0, 0, w * 0.5, w * 0.2, 0, 0, Math.PI); g.fill();
+    if (C.open > 0.08) {
+      g.fillStyle = '#6E4FA0'; g.beginPath(); g.ellipse(0, -w * 0.01, w * 0.44, w * 0.11 * C.open + 1, 0, 0, 7); g.fill();
+      g.fillStyle = '#FFFDF4'; g.beginPath(); g.arc(w * 0.04, -w * 0.07 * C.open, w * 0.09, 0, 7); g.fill();
+      g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(w * 0.015, -w * 0.07 * C.open - w * 0.03, w * 0.03, 0, 7); g.fill();
+      if (C.gleam > 0) { g.strokeStyle = 'rgba(255,255,255,' + Math.min(1, C.gleam) + ')'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); for (i = 0; i < 4; i++) { a = i * 0.785 + t * 1.5; g.moveTo(w * 0.04 - Math.cos(a) * w * 0.2, -w * 0.07 - Math.sin(a) * w * 0.2); g.lineTo(w * 0.04 + Math.cos(a) * w * 0.2, -w * 0.07 + Math.sin(a) * w * 0.2); } g.stroke(); }
+    }
+    g.translate(-w * 0.48, 0); g.rotate(-C.open * 0.72);
+    g.fillStyle = '#B49FD6'; g.beginPath(); g.ellipse(w * 0.48, 0, w * 0.5, w * 0.26, 0, Math.PI, 0); g.fill();
+    g.strokeStyle = '#8F78B8'; g.lineWidth = Math.max(1.5, w * 0.025); g.lineCap = 'round'; g.beginPath();
+    for (i = 1; i < 6; i++) { a = Math.PI + i * Math.PI / 6; g.moveTo(w * 0.48, 0); g.lineTo(w * 0.48 + Math.cos(a) * w * 0.44, Math.sin(a) * w * 0.22); }
+    g.stroke(); g.restore();
+    g.lineCap = 'round';
+    for (i = 0; i < R.eels.length; i++) {
+      e = R.eels[i]; h = e.h * e.up;
+      g.fillStyle = 'rgba(150,120,70,.45)'; g.beginPath(); g.ellipse(e.x, e.y, e.w * 1.1, e.w * 0.4, 0, 0, 7); g.fill();
+      if (h < e.w) continue;
+      sw = Math.sin(t * 1.1 + e.ph) * e.h * 0.1; x1 = e.x - e.h * 0.2 * e.up + sw; y1 = e.y - h;
+      g.strokeStyle = '#F4EAD0'; g.lineWidth = e.w; g.beginPath(); g.moveTo(e.x, e.y); g.quadraticCurveTo(e.x + sw * 0.5, e.y - h * 0.65, x1, y1); g.stroke();
+      g.fillStyle = '#B88F5A';
+      for (u = 0.25; u < 0.9; u += 0.22) { a = 1 - u; g.beginPath(); g.arc(a * a * e.x + 2 * a * u * (e.x + sw * 0.5) + u * u * x1, a * a * e.y + 2 * a * u * (e.y - h * 0.65) + u * u * y1, e.w * 0.2, 0, 7); g.fill(); }
+      g.fillStyle = '#1E2A33'; g.beginPath(); g.arc(x1 - e.w * 0.12, y1 + e.w * 0.05, e.w * 0.17, 0, 7); g.fill();
+    }
+    len = A2.r * (1 - 0.68 * A2.tuck);
+    for (i = 0; i < n; i++) {
+      a = -Math.PI * (0.1 + 0.8 * i / (n - 1)); sw = Math.sin(t * 1.6 + i * 0.9) * 0.22 * (1 - A2.tuck); ex = A2.x + Math.cos(a + sw) * len * 1.15; ey = A2.y + Math.sin(a + sw) * len * 1.5;
+      g.strokeStyle = i % 2 ? '#F28CB1' : '#F7A8C4'; g.lineWidth = A2.r * 0.2; g.beginPath(); g.moveTo(A2.x + Math.cos(a) * A2.r * 0.3, A2.y); g.quadraticCurveTo(A2.x + Math.cos(a) * len * 0.8, A2.y + Math.sin(a) * len, ex, ey); g.stroke();
+      g.fillStyle = '#FFE3EE'; g.beginPath(); g.arc(ex, ey, A2.r * 0.1, 0, 7); g.fill();
+    }
+    g.fillStyle = '#D9628F'; g.beginPath(); g.ellipse(A2.x, A2.y + A2.r * 0.12, A2.r * 0.62, A2.r * 0.3, 0, 0, 7); g.fill();
+    for (i = 0; i < 2; i++) {
+      h = A2.r * (0.3 + 1.5 * A2.out); a = t * (1.1 + 2.6 * A2.out) * (i ? -1 : 1) + i * 3;
+      rfClown(g, A2.x + Math.cos(a) * h * 1.3, A2.y - A2.r * 0.8 + Math.sin(a * 1.3) * h * 0.45 - A2.out * A2.r * 0.7, A2.r * 0.62, -Math.sin(a) * (i ? -1 : 1) > 0 ? 1 : -1);
+    }
+  }
+  function reefDrawFront(g, dt, t) {
+    var i, f;
+    g.fillStyle = '#F6E3A8';
+    for (i = 0; i < R.food.length; i++) { f = R.food[i]; g.beginPath(); g.arc(f.x, f.y, 2.4, 0, 7); g.fill(); }
+    fxDraw(R, dt, t);
+  }
+
+  /* ---------------- the Arctic: day and night, and every animal in its own way ---------------- */
+  var ASLEEP = { pbear: 1, muskox: 1, walrus: 1, puffin: 1, tern: 1 };            // these sleep through the night; the fox, the hare, the owl and the whales stay up
+  function setANight(v) { A.night = !!v; try { localStorage.setItem('paper-reef-anight', A.night ? '1' : '0'); } catch (e) {} refreshChrome(); }
+  function arFeet() { return A.iceY + H * 0.016; }
+  function arSnow(x, y, n) { for (var i = 0; i < n; i++) fxBit(A, 1, x + (Math.random() - 0.5) * 16, y - 2, (Math.random() - 0.5) * 110, -rnd(50, 150), 1.6 + Math.random() * 2, 0.9, '#FFFFFF').fl = y + 1; }
+  function arPuff(c) { fxBit(A, 4, c.x + c.dir * c.dw * 0.46, c.y - c.dh * 0.12, c.dir * 10, -7, 2.4, 1.1, 'rgba(255,255,255,.5)').gr = 6; }
+  function arSilt(x, y, n) { for (var i = 0; i < n; i++) fxBit(A, 4, x + (Math.random() - 0.5) * 16, y - Math.random() * 5, (Math.random() - 0.5) * 30, -rnd(5, 14), 3 + Math.random() * 3, 1.4, 'rgba(170,196,214,.5)'); }
+  function arBubbles(x, y, n) { for (var i = 0; i < n; i++) fxBit(A, 3, x + (Math.random() - 0.5) * 10, y - Math.random() * 6, (Math.random() - 0.5) * 8, -rnd(30, 60), 1.6 + Math.random() * 2.6, 6, 'rgba(255,255,255,.35)').fl = A.waterY + 3; }
+  function arBox() { return [W * 0.1, A.waterY + H * 0.2, W * 0.64, A.bedY - H * 0.09]; }
+  function arSwimSpot(c) { var m = c.dw * 0.55; c.tx = rnd(m, W - m); c.ty = c.top + Math.random() * Math.max(4, c.bot - c.top); }
+  function arOpen(c) { var F = A.floe, m = c.dw * 0.55, hi = Math.max(m + 4, F.x - m * 0.7); return c.x < hi && c.x > m ? c.x : rnd(Math.max(m, hi - W * 0.3), hi); }
+  function arWalk(c, tx, sp, dt, t) {
+    var dx = tx - c.x, st = sp * W * dt;
+    if (Math.abs(dx) <= st + 0.5) { c.x = tx; c.y = c.baseY; return true; }
+    c.dir = dx > 0 ? 1 : -1; c.x += c.dir * st; c.y = c.baseY - Math.abs(Math.sin(t * (4 + sp * 40) + c.ph)) * c.dh * 0.03; return false;
+  }
+  function arHop(c, tx, dt, len, hgt, dur) {             // one hop at a time; true once it has landed close to the spot
+    if (c.hk === undefined || c.hk >= 1) {
+      if (Math.abs(tx - c.x) < len * 0.55) { c.y = c.baseY; c.air = 0; c.ang = 0; c.hk = undefined; return true; }
+      if (c.hw > 0) { c.hw -= dt; c.y = c.baseY; return false; }
+      c.dir = tx > c.x ? 1 : -1; c.hx = c.x; c.hk = 0;
+    }
+    c.hk = Math.min(1, c.hk + dt / dur); c.x = c.hx + c.dir * len * c.hk; c.air = Math.sin(c.hk * Math.PI); c.y = c.baseY - c.air * hgt; c.ang = -0.18 * c.dir * Math.cos(c.hk * Math.PI);
+    if (c.hk >= 1) { c.ang = 0; c.hw = 0.1; }
+    return false;
+  }
+  function arOnIce(kinds, c, rad) {                      // the nearest wide-awake animal of these kinds standing on the ice
+    var best = null, i, o;
+    for (i = 0; i < creatures.length; i++) { o = creatures[i]; if (o !== c && o.place === 'arctic' && kinds[o.sp] && !o.asleep && o.lay === 1 && Math.abs(o.x - c.x) < rad * W && (!best || Math.abs(o.x - c.x) < Math.abs(best.x - c.x))) best = o; }
+    return best;
+  }
+  function arLemming(from) {
+    if (A.lem) return false;
+    var n = A.holes.length, f = from === undefined ? Math.floor(Math.random() * n) : from, to = (f + 1 + Math.floor(Math.random() * (n - 1))) % n;
+    A.lem = { st: 'peek', from: f, to: to, x: A.holes[f].x, k: 0, dir: A.holes[to].x > A.holes[f].x ? 1 : -1 }; A.lemT = rnd(18, 32); return true;
+  }
+  function arcticBuildLife() {
+    A.bits = []; A.notes = []; A.zs = []; A.fr = []; A.brings = []; A.jump = []; A.lem = null; A.lemT = rnd(8, 16); A.lemAt = null; A.poke = null; A.look = null; A.clam = null; A.jumpAt = null;
+    A.ft = 0; A.fv = 0; A.kickT = -99; A.flare = 0; A.at = 0; A.star = null; A.starT = rnd(8, 20); A.butt = null; A.buttT = rnd(14, 26); A.flurry = 0;
+    A.school = schoolNew(11, 9907); A.school.x = A.school.tx = W * 0.3; A.school.y = A.school.ty = A.waterY + H * 0.3;
+  }
+  function arcticTick(dt) {
+    var S = A.school, L = A.lem, i, c, o, B = A.butt, ox = [], a, b, mid, gap, d;
+    schoolStep(S, dt, arBox(), 0.04);
+    A.ft += A.fv * dt; A.fv += (-A.ft * 34 - A.fv * 2.6) * dt;                 // the floe rocks, and settles
+    A.flare = Math.max(0, A.flare - dt * 0.22); A.at += dt * (1 + 5 * A.flare); A.flurry -= dt;
+    if (A.night) { A.starT -= dt; if (A.starT < 0) { A.starT = rnd(14, 30); A.star = { x: rnd(W * 0.2, W * 0.8), y: rnd(H * 0.03, A.iceY * 0.4), k: 0, dir: Math.random() < 0.5 ? -1 : 1 }; } }
+    if (A.star) { A.star.k += dt / 0.8; if (A.star.k >= 1) A.star = null; }
+    for (i = 0; i < creatures.length; i++) {
+      c = creatures[i]; if (c.place !== 'arctic') continue;
+      if (c.sp === 'muskox' && !c.asleep) ox.push(c);
+      if ((c.sp === 'orca' || c.sp === 'puffin' && c.state === 'under') && Math.hypot(c.x - S.x, c.y - S.y) < W * 0.13) schoolScare(S, c.x, arBox());
+    }
+    if (L) {                                             // a lemming pops up, looks about and runs for the next hole
+      if (L.st === 'peek' || L.st === 'look') { L.k += dt / (L.st === 'look' ? 2.2 : 0.9); if (L.k >= 1) { if (L.st === 'look') A.lem = null; else L.st = 'run'; } }
+      else { L.x += L.dir * 0.21 * W * dt; if ((A.holes[L.to].x - L.x) * L.dir <= 0) { A.lemAt = { x: A.holes[L.to].x, hole: L.to, t: tNow }; arSnow(A.holes[L.to].x, A.holes[L.to].y, 4); A.lem = null; } }
+    } else { A.lemT -= dt; if (A.lemT < 0) arLemming(); }
+    for (i = A.brings.length - 1; i >= 0; i--) { b = A.brings[i]; b.life -= dt; b.y -= 13 * dt; b.r += (U * 0.05 - b.r) * Math.min(1, dt * 0.8); if (b.life <= 0 || b.pop || b.y < A.waterY + b.r) { arBubbles(b.x, b.y, 7); A.brings.splice(i, 1); } }
+    for (i = A.jump.length - 1; i >= 0; i--) { b = A.jump[i]; b.k += dt / 0.75; if (b.k >= 1) { ripple(b.x + b.dir * U * 0.1); A.jump.splice(i, 1); } }
+    // two muskoxen settle things head to head
+    if (!B) {
+      A.buttT -= dt;
+      if (A.buttT < 0) {
+        A.buttT = 5; ox = ox.filter(function (q) { return q.state === 'roam' || q.state === 'graze'; });
+        if (ox.length > 1 && !A.night) { a = ox[0]; b = ox[1]; if (a.x > b.x) { c = a; a = b; b = c; } mid = cl((a.x + b.x) / 2, W * 0.25, W * 0.75); A.butt = { a: a, b: b, ph: 'back', t: 0, mid: mid }; a.state = b.state = 'duel'; a.ang = b.ang = 0; a.sq = b.sq = 1; A.buttT = rnd(30, 50); }
+      }
+    } else {
+      a = B.a; b = B.b; B.t += dt; gap = W * 0.15;
+      if (a.state !== 'duel' || b.state !== 'duel' || creatures.indexOf(a) < 0 || creatures.indexOf(b) < 0) { if (a.state === 'duel') a.state = 'roam'; if (b.state === 'duel') b.state = 'roam'; A.butt = null; }
+      else {
+        a.dir = 1; b.dir = -1; a.lay = b.lay = 1;
+        if (B.ph === 'back') {
+          d = 0.06 * W * dt; a.x += cl(B.mid - gap - a.x, -d, d); b.x += cl(B.mid + gap - b.x, -d, d); a.y = a.baseY - Math.abs(Math.sin(tNow * 7)) * 2; b.y = b.baseY - Math.abs(Math.cos(tNow * 7)) * 2;
+          if (Math.abs(B.mid - gap - a.x) < 2 && Math.abs(B.mid + gap - b.x) < 2 || B.t > 6) { B.ph = 'paw'; B.t = 0; }
+        } else if (B.ph === 'paw') {
+          a.ang = 0.1; b.ang = -0.1; a.y = a.baseY - Math.abs(Math.sin(tNow * 10)) * 2.5; b.y = b.baseY - Math.abs(Math.cos(tNow * 10)) * 2.5;
+          if (Math.random() < dt * 5) arSnow(a.x - a.dw * 0.3, arFeet(), 2); if (Math.random() < dt * 5) arSnow(b.x + b.dw * 0.3, arFeet(), 2);
+          if (B.t > 1.1) { B.ph = 'charge'; B.t = 0; arPuff(a); arPuff(b); }
+        } else if (B.ph === 'charge') {
+          d = 0.26 * W * dt; a.x += d; b.x -= d; a.y = a.baseY - Math.abs(Math.sin(tNow * 16)) * 3; b.y = b.baseY - Math.abs(Math.cos(tNow * 16)) * 3;
+          if (b.x - a.x < (a.dw + b.dw) * 0.4) { B.ph = 'bonk'; B.t = 0; fxNote(A, (a.x + b.x) / 2, a.y - a.dh * 0.6, 'BONK!'); arSnow((a.x + b.x) / 2, arFeet(), 14); }
+        } else {
+          d = Math.max(0, 0.5 - B.t); a.x -= d * 0.3 * W * dt; b.x += d * 0.3 * W * dt; a.ang = -0.16 * d * 2; b.ang = 0.16 * d * 2; a.y = a.baseY; b.y = b.baseY;
+          if (B.t > 1.3) { a.ang = b.ang = 0; a.state = b.state = 'roam'; a.tx = cl(a.x - W * 0.1, a.dw, W - a.dw); b.tx = cl(b.x + W * 0.1, b.dw, W - b.dw); a.cool = b.cool = rnd(6, 10); A.butt = null; }
+        }
+      }
+    }
+  }
+  function arcticStart(c) {
+    var s = c.sp, m = c.dw * 0.55; rebase(c);
+    c.ang = 0; c.sq = 1; c.sqx = 1; c.sc = 1; c.gone = false; c.clipY = null; c.clipE = null; c.pvx = undefined; c.noflip = false; c.wagF = 1; c.lift = 0; c.air = 0; c.timer = rnd(0.5, 4); c.cool = rnd(5, 14); c.zt = 0; c.asleep = false; c.fish = 0; c.duck = 0; c.hk = undefined; c.hw = 0; c.bt = rnd(1, 3); c.lay = 1; c.k = 0; c.mate = null; c.bel = 0; c.eatT = 0;
+    if (s === 'pbear' || s === 'fox' || s === 'hare' || s === 'muskox') { c.y = c.baseY; c.state = s === 'hare' ? 'sit' : 'roam'; c.tx = rnd(m, W - m); if (s !== 'muskox') { c.pvx = 0.16; c.pvy = 0.97; } }
+    else if (s === 'walrus' || s === 'narwhal' || s === 'beluga' || s === 'orca') { c.state = 'deep'; c.y = cl(c.y === undefined ? c.baseY : c.y, c.top, c.bot); c.lay = 3; arSwimSpot(c); c.breath = rnd(6, 20); c.timer = rnd(4, 12); }
+    else if (s === 'puffin') { c.state = 'fly'; c.timer = rnd(3, 9); c.y = c.baseY; c.lay = 2; }
+    else if (s === 'snowy') { perchOn(c); c.state = 'fly'; c.lay = 2; if (c.y === undefined) c.y = c.baseY; }
+    else if (s === 'tern') { c.state = 'fly'; c.y = c.baseY; c.lay = 2; }
+  }
+  function arcticPoke(c) {
+    var s = c.sp;
+    if (c.asleep) { fxNote(A, c.x, c.y - c.dh * 0.6, 'zzz'); return; }
+    if (s === 'pbear' && c.state === 'roam') { c.state = 'rear'; c.timer = 2; }
+    else if (s === 'fox' && c.state === 'roam') { c.state = 'listen'; c.timer = 0.8; c.px = c.x + c.dir * c.dw * 0.9; }
+    else if (s === 'hare' && c.state === 'sit') { c.state = 'stand'; c.timer = 1.6; }
+    else if (s === 'walrus' && c.state === 'rest') { c.bel = 0.9; fxNote(A, c.x, c.y - c.dh * 0.7, 'HRONK!'); }
+    else if (s === 'beluga' && c.state === 'deep') { c.state = 'ring'; c.timer = 0.6; }
+    else if (s === 'orca' && c.state === 'deep') c.cool = -1;
+    else if (s === 'muskox' && c.state === 'roam') { c.state = 'graze'; c.timer = 3; }
+  }
+  /* Bedtime. True while this handles the animal; false lets it finish what it was doing first. */
+  function arSleep(c, dt, t, m) {
+    var s = c.sp, st = c.state, k4 = Math.min(1, dt * 4), n, i, q;
+    if (s === 'pbear' || s === 'muskox') {
+      if (st === 'dive' || st === 'swim' || st === 'climb' || st === 'shake' || st === 'duel') { if (st === 'swim') c.timer = Math.min(c.timer, 0.5); return false; }
+      if (!c.asleep) {
+        if (s === 'pbear') q = W * (0.26 + 0.12 * c.fx);
+        else { n = 0; i = 0; creatures.forEach(function (o) { if (o.place === 'arctic' && o.sp === 'muskox') { if (o === c) i = n; n++; } }); q = cl(W * 0.4 + (i - (n - 1) / 2) * c.dw * 0.62, m, W - m); }
+        c.ang += (0 - c.ang) * k4; c.sq += (1 - c.sq) * k4; c.lay = 1; c.state = 'tobed';
+        if (arWalk(c, q, c.speed * 0.9, dt, t)) { c.asleep = true; c.state = 'asleep'; c.zt = 0.5; }
+        return true;
+      }
+      c.sq += ((s === 'pbear' ? 0.66 : 0.8) - c.sq) * k4; c.ang += (0 - c.ang) * k4; c.y = c.baseY; fxZ(A, c, dt, c.x + c.dir * c.dw * 0.3, c.y - c.dh * 0.1); return true;
+    }
+    if (s === 'walrus') {
+      if (st === 'rest') { c.asleep = true; c.x = c.tx; c.y = floeTop(t) - c.dh * 0.3; c.ang = A.ft * 0.6; c.wagF = 0; c.lay = 4; fxZ(A, c, dt); return true; }
+      if (st === 'deep' || st === 'root' || st === 'toroot') c.timer = -1;
+      c.wantUp = true; return false;
+    }
+    if (s === 'puffin') {
+      if (st === 'bob') { c.asleep = true; c.fish = 0; c.lay = 4; c.y = A.waterY - c.dh * 0.1 + Math.sin(t * 1.6 + c.ph) * 2; c.x = cl(c.x + Math.sin(t * 0.2 + c.ph) * 2 * dt, m, W - m); c.ang = 0; c.flapF += (-0.78 - c.flapF) * k4; fxZ(A, c, dt); return true; }
+      if (st === 'fly' || st === 'toperch' || st === 'perch') { c.tx = arOpen(c); c.state = st = 'tobob'; c.ang = 0; }
+      if (st === 'tobob') { c.lay = 2; c.fish = 0; if (rvFly(c, c.tx, A.waterY - c.dh * 0.1, 0.16, dt, t)) { c.state = 'bob'; ripple(c.x); } c.face += (c.dir - c.face) * k4; return true; }
+      return false;
+    }
+    if (s === 'tern') {
+      if (!c.asleep) { if (c.state !== 'tobed') { perchOn(c); c.state = 'tobed'; c.fish = 0; c.ang = 0; } c.lay = 2; if (rvFly(c, c.tx, c.ty, 0.18, dt, t)) { c.asleep = true; c.zt = 0.5; } c.face += (c.dir - c.face) * k4; return true; }
+      c.lay = 1; c.flapF += (-0.78 - c.flapF) * k4; fxZ(A, c, dt); return true;
+    }
+    return false;
+  }
+  function arcticUpdate(c, dt, t, m) {
+    var s = c.sp, st = c.state, k4 = Math.min(1, dt * 4), k8 = Math.min(1, dt * 8), F = A.floe, S = A.school, feet = arFeet(), o, q, e, i, d;
+    if (!s) return false;
+    c.timer -= dt; c.cool -= dt; c.clipY = null; c.wagF = 1;
+    if (A.night && ASLEEP[s]) { if (arSleep(c, dt, t, m)) return true; }
+    else if (c.asleep || st === 'tobed' || st === 'tobob') { c.asleep = false; c.sq = 1; c.pop = Math.max(c.pop, 0.5); i = c.x; d = c.y; arcticStart(c); c.x = i; if (s === 'tern' || s === 'puffin' || s === 'walrus') c.y = d; if (s === 'walrus') { c.state = 'rest'; c.tx = c.x; c.timer = rnd(2, 6); c.lay = 4; } if (s === 'puffin') { c.state = 'bob'; c.timer = rnd(1, 3); } return true; }
+    if (s === 'pbear' || s === 'fox' || s === 'hare' || s === 'muskox') { c.bt -= dt; if (c.bt < 0) { c.bt = rnd(1.8, 3.2); if (c.lay === 1) arPuff(c); } }
+    switch (s) {
+      case 'pbear':
+        c.lay = 1;
+        if (c.duck > 0) { c.duck -= dt; c.sq += (0.84 - c.sq) * k8; } else if (st !== 'roll') c.sq += (1 - c.sq) * k4;
+        if (st === 'rear') { c.ang += (-0.5 * c.dir - c.ang) * k4; c.y = c.baseY; if (c.timer < 0) c.state = 'drop'; }      // up on its hind legs for a better sniff
+        else if (st === 'drop') { c.ang += (0 - c.ang) * k8; if (Math.abs(c.ang) < 0.03) { c.ang = 0; c.state = 'roam'; c.tx = rnd(m, W - m); } }
+        else if (st === 'roll') { c.ang = Math.sin(t * 4.2 + c.ph) * 0.42; c.sq = 0.84; c.y = c.baseY + c.dh * 0.06; if (Math.random() < dt * 8) arSnow(c.x + (Math.random() - 0.5) * c.dw * 0.6, feet, 1); if (c.timer < 0) { c.ang = 0; c.sq = 1; c.y = c.baseY; c.state = 'roam'; c.tx = rnd(m, W - m); } }
+        else if (st === 'dive') {
+          c.k += dt / 0.8; e = Math.min(1, c.k); c.x = c.x0 + (c.tx - c.x0) * e; c.y = c.y0 + (c.ty - c.y0) * e - Math.sin(e * Math.PI) * c.dh * 0.5; c.ang = c.dir * 0.5 * Math.sin(e * Math.PI); c.lay = 4;
+          if (!c.wet && c.y > A.waterY - c.dh * 0.15) { c.wet = true; spout(c.x, A.waterY, 12); ripple(c.x - 14); ripple(c.x + 18); }
+          if (c.k >= 1) { c.state = 'swim'; c.timer = rnd(6, 10); c.ang = 0; }
+        } else if (st === 'swim') {                      // a strong swimmer, paddling along with its head up
+          c.lay = 4; c.x += c.dir * 0.035 * W * dt; c.y = A.waterY + c.dh * 0.14 + Math.sin(t * 2.2 + c.ph) * 2; c.ang = Math.sin(t * 2.2 + c.ph) * 0.04; if (Math.random() < dt * 1.2) ripple(c.x + c.dir * c.dw * 0.3);
+          if (c.dir > 0 && c.x + m > F.x - 6 && c.x < F.x + F.w / 2) {
+            c.dir = -1; o = null; creatures.forEach(function (w) { if (w.place === 'arctic' && w.sp === 'walrus' && w.state === 'rest' && !w.asleep) o = w; });
+            if (o) { o.bel = 1; o.dir = -1; fxNote(A, o.x, o.y - o.dh * 0.7, 'HRONK!'); }
+          }
+          if (c.dir < 0 && c.x - m < F.x + F.w + 6 && c.x > F.x + F.w / 2) c.dir = 1;
+          if (c.x > W - m) c.dir = -1; if (c.x < m) c.dir = 1;
+          if (c.timer < 0 && (c.x + m < F.x - 10 || c.x - m > F.x + F.w + 10)) { c.state = 'climb'; c.k = 0; c.x0 = c.x; c.y0 = c.y; c.tx = cl(c.x + c.dir * W * 0.04, m, W - m); }
+        } else if (st === 'climb') {
+          c.k += dt; e = Math.min(1, c.k); e = e * e * (3 - 2 * e); c.lay = c.k < 0.6 ? 4 : 1; c.x = c.x0 + (c.tx - c.x0) * e; c.y = c.y0 + (c.baseY - c.y0) * e - Math.sin(e * Math.PI) * c.dh * 0.3; c.ang = -0.3 * c.dir * Math.sin(e * Math.PI);
+          if (c.k >= 1) { c.state = 'shake'; c.timer = 1.1; c.ang = 0; c.y = c.baseY; }
+        } else if (st === 'shake') { c.ang = Math.sin(t * 30) * 0.07; if (Math.random() < dt * 22) fxBit(A, 1, c.x + (Math.random() - 0.5) * c.dw * 0.7, c.y - c.dh * 0.2, (Math.random() - 0.5) * 160, -rnd(30, 110), 1.6, 0.7, '#CFEAF6').fl = feet; if (c.timer < 0) { c.ang = 0; c.state = 'roam'; c.tx = rnd(m, W - m); } }
+        else if (arWalk(c, c.tx, c.speed * 0.8, dt, t)) {
+          if (c.cool < 0) {
+            c.cool = rnd(8, 15); q = Math.random(); d = cl(c.x + c.dir * W * 0.08, m, W - m);
+            if (q < 0.3) { c.state = 'rear'; c.timer = rnd(1.8, 2.6); }
+            else if (q < 0.55) { c.state = 'roll'; c.timer = 2.6; }
+            else if (d + m < F.x - 10 || d - m > F.x + F.w + 10) { c.state = 'dive'; c.k = 0; c.wet = false; c.x0 = c.x; c.y0 = c.y; c.tx = d; c.ty = A.waterY + c.dh * 0.14; }
+            else c.tx = rnd(m, Math.max(m + 10, F.x - m));
+          } else c.tx = rnd(m, W - m);
+        }
+        break;
+      case 'fox':
+        c.lay = 1; if (c.duck > 0) { c.duck -= dt; c.sq += (0.84 - c.sq) * k8; } else c.sq += (1 - c.sq) * k4;
+        if (st === 'listen') { c.ang = Math.sin(t * 3 + c.ph) * 0.07; c.y = c.baseY; if (c.timer < 0) { c.state = 'pounce'; c.k = 0; c.x0 = c.x; c.tx = cl(c.px, m * 0.6, W - m * 0.6); c.dir = c.tx > c.x ? 1 : -1; } }
+        else if (st === 'pounce') {                    // up, over, and nose-first into the snow
+          c.k += dt / 0.62; e = Math.min(1, c.k); c.x = c.x0 + (c.tx - c.x0) * e; c.y = c.baseY - Math.sin(e * Math.PI) * c.dh * 1.15 + e * e * c.dh * 0.22; c.ang = c.dir * (-0.6 + 1.75 * e);
+          if (c.k >= 1) { c.state = 'stuck'; c.timer = 1.4; arSnow(c.x + c.dir * c.dw * 0.25, feet, 10); if (!A.lem) { i = Math.floor(Math.random() * A.holes.length); if (Math.abs(A.holes[i].x - c.x) < W * 0.1) i = (i + 1) % A.holes.length; A.lem = { st: 'look', from: i, to: i, x: A.holes[i].x, k: 0, dir: c.x > A.holes[i].x ? 1 : -1 }; } }
+        } else if (st === 'stuck') { c.ang = c.dir * 1.15 + Math.sin(t * 14) * 0.07; c.y = c.baseY + c.dh * 0.22; c.clipY = feet + 2; if (c.timer < 0) { c.state = 'pop'; c.timer = 0.9; } }
+        else if (st === 'pop') { c.ang += (0 - c.ang) * k8; c.y += (c.baseY - c.y) * k8; if (Math.random() < dt * 16) arSnow(c.x + c.dir * c.dw * 0.3, feet, 1); if (c.timer < 0) { c.ang = 0; c.y = c.baseY; fxNote(A, c.x, c.y - c.dh * 0.7, '?'); c.state = 'roam'; c.tx = rnd(m, W - m); c.cool = rnd(9, 16); } }
+        else if (st === 'chase') { d = c.px > c.x ? 1 : -1; if (arWalk(c, cl(c.px - d * c.dw * 0.9, m, W - m), 0.19, dt, t) || Math.abs(c.px - c.x) < c.dw * 0.95) { c.dir = c.px > c.x ? 1 : -1; c.state = 'listen'; c.timer = 0.55; } }
+        else {
+          if (A.lemAt && tNow - A.lemAt.t < 0.3) { c.px = A.lemAt.x; c.state = 'chase'; break; }
+          if (A.poke && tNow - A.poke.t < 0.3) { c.px = A.poke.x; c.state = 'chase'; break; }
+          if (arWalk(c, c.tx, c.speed * 0.95, dt, t)) {
+            if (c.cool < 0) { c.cool = rnd(9, 16); c.state = 'listen'; c.timer = 1.3; c.px = c.x + c.dir * c.dw * 0.9; }
+            else { o = arOnIce({ pbear: 1 }, c, 1); c.tx = o && Math.random() < 0.5 ? cl(o.x - o.dir * W * 0.14, m, W - m) : rnd(m, W - m); }      // foxes trail after bears, hoping for scraps
+          }
+        }
+        break;
+      case 'hare':
+        c.lay = 1; o = arOnIce({ fox: 1 }, c, 0.12);
+        if (o && st !== 'flee' && st !== 'box') { c.state = st = 'flee'; c.ang = 0; c.sq = 1; c.tx = cl(c.x + (c.x > o.x ? 1 : -1) * W * 0.3, m, W - m); if (Math.abs(c.tx - c.x) < W * 0.1) c.tx = cl(c.x - (c.x > o.x ? 1 : -1) * W * 0.4, m, W - m); c.mate = null; }
+        if (st === 'flee') { if (arHop(c, c.tx, dt, c.dw * 1.5, c.dh * 0.85, 0.3)) { c.state = 'stand'; c.timer = 1.4; } }
+        else if (st === 'stand') { c.ang += (-0.42 * c.dir - c.ang) * k8; c.y = c.baseY; if (c.timer < 0) c.state = 'down'; }       // up on tiptoe to see further
+        else if (st === 'down') { c.ang += (0 - c.ang) * k8; if (Math.abs(c.ang) < 0.03) { c.ang = 0; c.state = 'sit'; c.timer = rnd(0.5, 2); } }
+        else if (st === 'dig') { c.sq = 1 - 0.08 * Math.abs(Math.sin(t * 8 + c.ph)); if (Math.random() < dt * 6) arSnow(c.x + c.dir * c.dw * 0.3, feet, 1); if (c.timer < 0) { c.sq = 1; c.state = 'sit'; c.timer = rnd(0.5, 2); } }
+        else if (st === 'tobox') {
+          o = c.mate; if (!o || o.mate !== c || c.timer < -7) { c.state = 'sit'; c.timer = 1; c.mate = null; break; }
+          if (c.ready || arHop(c, c.tx, dt, c.dw * 0.9, c.dh * 0.7, 0.32)) { c.ready = true; c.dir = o.x > c.x ? 1 : -1; if (o.ready) { c.state = o.state = 'box'; c.timer = o.timer = 2.8; } }
+        } else if (st === 'box') { c.ang = -0.38 * c.dir + Math.sin(t * 17 + c.ph) * 0.1; c.y = c.baseY; if (c.timer < 0) { c.ang = 0; c.mate = null; c.state = 'hopto'; c.tx = cl(c.x - c.dir * W * 0.12, m, W - m); c.cool = rnd(20, 34); } }   // two hares up on their hind legs, boxing
+        else if (st === 'hopto') { if (arHop(c, c.tx, dt, c.dw * 0.95, c.dh * 0.75, 0.34)) { c.state = 'sit'; c.timer = rnd(0.8, 3); } }
+        else {
+          c.y = c.baseY; c.ang += (0 - c.ang) * k8;
+          if (c.timer < 0) {
+            q = Math.random(); o = null;
+            if (c.cool < 0) creatures.forEach(function (h2) { if (h2 !== c && h2.place === 'arctic' && h2.sp === 'hare' && h2.state === 'sit' && Math.abs(h2.x - c.x) < W * 0.45) o = h2; });
+            if (o) { d = o.x > c.x ? 1 : -1; q = cl((c.x + o.x) / 2, m * 2, W - m * 2); c.mate = o; o.mate = c; c.tx = q - d * c.dw * 0.4; o.tx = q + d * o.dw * 0.4; c.ready = o.ready = false; c.state = o.state = 'tobox'; c.timer = o.timer = 0; c.cool = o.cool = rnd(20, 34); }
+            else if (q < 0.2) { c.state = 'stand'; c.timer = 1.6; }
+            else if (q < 0.36) { c.state = 'dig'; c.timer = 2; }
+            else { c.tx = cl(c.x + (Math.random() < 0.5 ? -1 : 1) * c.dw * rnd(1.5, 4), m, W - m); c.state = 'hopto'; }
+          }
+        }
+        break;
+      case 'muskox':
+        c.lay = 1; if (st === 'duel') break;
+        o = arOnIce({ pbear: 1, fox: 1 }, c, 0.13);
+        if (st === 'guard') {                          // head down, stamping, until whoever it is has gone
+          if (o) { c.dir = o.x > c.x ? 1 : -1; c.timer = Math.max(c.timer, 0.8); }
+          c.ang += (0.1 * c.dir - c.ang) * k4; c.y = c.baseY - Math.abs(Math.sin(t * 9 + c.ph)) * 2.2; if (Math.random() < dt * 4) arSnow(c.x + c.dir * c.dw * 0.32, feet, 1); if (Math.random() < dt * 1.2) arPuff(c);
+          if (c.timer < 0) { c.ang = 0; c.state = 'roam'; c.tx = rnd(m, W - m); }
+        } else if (st === 'graze') {                   // paws the snow away to get at what is underneath
+          if (o) { c.state = 'guard'; c.timer = 1.5; c.sq = 1; break; }
+          c.ang += (0.09 * c.dir - c.ang) * k4; c.sq = 1 - 0.04 * Math.abs(Math.sin(t * 5 + c.ph)); c.y = c.baseY; if (Math.random() < dt * 3) arSnow(c.x + c.dir * c.dw * 0.3, feet, 1);
+          if (c.timer < 0) { c.ang = 0; c.sq = 1; c.state = 'roam'; c.tx = rnd(m, W - m); }
+        } else {
+          if (o) { c.state = 'guard'; c.timer = 1.5; break; }
+          c.ang += (0 - c.ang) * k4;
+          if (arWalk(c, c.tx, c.speed * 0.75, dt, t)) { if (Math.random() < 0.6) { c.state = 'graze'; c.timer = rnd(4, 7); } else c.tx = rnd(m, W - m); }
+        }
+        break;
+      case 'walrus':
+        if (st === 'climb' || st === 'slide') {
+          var up = st === 'climb', gy = up ? floeTop(t) - c.dh * 0.3 : c.baseY;
+          c.lay = 4; c.k = Math.min(1, c.k + dt / (up ? 2.6 : 1.7)); e = c.k * c.k * (3 - 2 * c.k);
+          c.x = c.x0 + (c.tx - c.x0) * e; c.y = c.y0 + (gy - c.y0) * e - (up ? Math.sin(e * Math.PI) * H * 0.025 : 0); c.wagF = up ? 1 - e : e; c.ang = up ? -0.2 * c.dir * Math.sin(e * Math.PI) : 0.3 * c.dir * Math.sin(e * Math.PI);
+          if (!c.wet && (c.y - A.waterY) * (c.y0 - A.waterY) < 0) { c.wet = true; ripple(c.x); if (!up) spout(c.x, A.waterY, 9); }
+          if (c.k >= 1) { c.ang = 0; c.state = up ? 'rest' : 'deep'; c.timer = up ? rnd(10, 20) : rnd(8, 16); if (!up) { c.lay = 3; arSwimSpot(c); } }
+        } else if (st === 'rest') {
+          c.lay = 4; c.x = c.tx; c.y = floeTop(t) - c.dh * 0.3; c.wagF = 0; c.bel -= dt; c.ang = A.ft * 0.6 + (c.bel > 0 ? -0.16 * c.dir * Math.sin(Math.min(1, c.bel) * Math.PI) : 0);
+          if (c.cool < 0) { c.cool = rnd(7, 13); c.bel = 0.9; fxNote(A, c.x, c.y - c.dh * 0.7, 'HRONK!'); arPuff(c); }
+          if (c.timer < 0 || tNow - A.kickT < 0.05) {      // back into the water, or tipped in
+            if (tNow - A.kickT < 0.05) fxNote(A, c.x, c.y - c.dh * 0.7, 'whoa!');
+            c.state = 'slide'; c.k = 0; c.wet = false; c.x0 = c.x; c.y0 = c.y; c.dir = Math.random() < 0.6 ? -1 : 1; c.tx = cl(c.x + c.dir * W * 0.2, m, W - m);
+          }
+        } else if (st === 'toroot') { c.lay = 3; if (rvCruise(c, dt, 0.05)) { c.state = 'root'; c.timer = rnd(6, 9); } }
+        else if (st === 'root') {                      // feels along the sea bed with its whiskers for clams
+          c.lay = 3; c.ang += (0.36 * c.dir - c.ang) * k4; c.x += c.dir * 0.012 * W * dt; c.y = A.bedY - c.dh * 0.3 + Math.sin(t * 5 + c.ph) * 1.5; c.wagF = 0.3;
+          if (c.x > W - m) c.dir = -1; if (c.x < m) c.dir = 1;
+          if (Math.random() < dt * 5) arSilt(c.x + c.dir * c.dw * 0.4, A.bedY, 1); if (Math.random() < dt * 0.7) arBubbles(c.x + c.dir * c.dw * 0.4, A.bedY - 4, 3);
+          if (c.timer < 0) { c.state = 'deep'; arSwimSpot(c); c.timer = rnd(5, 10); }
+        } else {
+          c.lay = 3;
+          if (A.clam && tNow - A.clam.t < 0.3) { c.tx = cl(A.clam.x, m, W - m); c.ty = A.bedY - c.dh * 0.3; c.state = 'toroot'; break; }
+          if (rvCruise(c, dt, 0.04)) arSwimSpot(c);
+          if (c.timer < 0) {
+            if (c.wantUp || Math.random() < 0.55) { c.wantUp = false; c.state = 'climb'; c.k = 0; c.wet = false; c.x0 = c.x; c.y0 = c.y; c.tx = F.x + F.w * (0.3 + 0.4 * c.fx); if (Math.abs(c.tx - c.x) > 4) c.dir = c.tx > c.x ? 1 : -1; c.ang = 0; }
+            else { c.tx = rnd(m, W - m); c.ty = A.bedY - c.dh * 0.3; c.state = 'toroot'; }
+          }
+        }
+        break;
+      case 'puffin':
+        if (c.eatT > 0) { c.eatT -= dt; if (c.eatT <= 0) { c.fish = 0; c.pop = Math.max(c.pop, 0.4); } }
+        if (st === 'plunge' || st === 'rise') {
+          var down = st === 'plunge', ty2 = down ? c.ty : A.waterY - c.dh * 0.1;
+          c.lay = 4; c.k = Math.min(1, c.k + dt / (down ? 0.85 : 1.1)); e = down ? c.k * c.k : c.k * (2 - c.k);
+          c.x = c.x0 + (c.tx - c.x0) * e; c.y = c.y0 + (ty2 - c.y0) * e;
+          c.ang = down ? 0.75 * c.dir * Math.sin(Math.min(1, c.k * 1.6) * Math.PI / 2) * (1 - Math.max(0, c.k - 0.8) * 5) : -0.5 * c.dir * (1 - c.k);
+          c.flapF += ((down ? -0.7 : 0.2 + 0.8 * Math.cos(t * 7 + c.ph)) - c.flapF) * Math.min(1, dt * 10);
+          if (down && !c.wet && c.y > A.waterY) { c.wet = true; ripple(c.x); spout(c.x, A.waterY, 5); }
+          if (c.k >= 1) { c.state = down ? 'under' : 'bob'; c.timer = down ? rnd(3, 5) : rnd(1.4, 2.4); if (!down) ripple(c.x); }
+        } else if (st === 'under') {                   // it flies under the water, after the little fish
+          c.lay = 4; d = Math.hypot(S.x - c.x, S.y - c.y); if (d > 4) { c.dir = S.x > c.x ? 1 : -1; c.x += (S.x - c.x) / d * 0.1 * W * dt; c.y += (cl(S.y, A.waterY + H * 0.08, A.bedY - H * 0.1) - c.y) / d * 0.1 * W * dt; }
+          c.x = cl(c.x, m, W - m); c.ang = 0; c.flapF = 0.2 + 0.8 * Math.cos(t * 6 + c.ph);
+          if (d < W * 0.09) c.fish = 1;
+          if (c.timer < 0) { c.fish = 1; c.state = 'rise'; c.k = 0; c.x0 = c.x; c.y0 = c.y; c.tx = arOpen(c); }
+        } else if (st === 'bob') {
+          c.lay = 4; c.y = A.waterY - c.dh * 0.1 + Math.sin(t * 1.6 + c.ph) * 2; c.x += c.dir * 0.008 * W * dt; turnAtEdges(c, m); c.ang = 0; c.flapF += (-0.78 - c.flapF) * k8;
+          if (c.timer < 0) { if (c.fish) { perchOn(c); c.state = 'toperch'; } else { c.state = 'fly'; c.timer = rnd(6, 12); } }
+        } else if (st === 'toperch') { c.lay = 2; if (rvFly(c, c.tx, c.ty, 0.2, dt, t)) { c.state = 'perch'; c.timer = rnd(3, 5); c.eatT = 1.1; } }
+        else if (st === 'perch') { c.lay = 1; c.flapF += (-0.78 - c.flapF) * k8; c.ang = 0; if (c.timer < 0) { c.state = 'fly'; c.timer = rnd(6, 12); } }
+        else {
+          c.lay = 2; c.x += c.dir * c.speed * 1.9 * W * dt; turnAtEdges(c, m); c.ang = 0;
+          c.y += (c.baseY + Math.sin(t * 0.6 + c.ph) * H * 0.04 - c.y) * Math.min(1, dt * 1.6); c.flapF = 0.12 + 0.88 * Math.cos(t * 13 + c.ph);
+          if (A.jumpAt && tNow - A.jumpAt.t < 0.3) c.timer = -1;
+          if (c.timer < 0 && c.x > m * 1.5 && c.x < Math.min(W - m * 1.5, F.x - m * 0.5)) { c.state = 'plunge'; c.k = 0; c.wet = false; c.x0 = c.x; c.y0 = c.y; c.tx = cl(c.x + c.dir * W * 0.1, m, Math.max(m, F.x - m * 0.5)); c.ty = A.waterY + H * rnd(0.13, 0.25); }
+        }
+        break;
+      case 'narwhal': case 'beluga': case 'orca':
+        c.breath -= dt; c.lay = 3;
+        if (st === 'up') { if (rvCruise(c, dt, 0.07)) { c.state = 'blow'; c.timer = s === 'narwhal' ? 3 : 2; c.did = false; } }
+        else if (st === 'blow') {                      // up for a breath: a puff of spray, and the narwhal's tusk in the air
+          c.ang += ((s === 'narwhal' ? -0.4 : -0.16) * c.dir - c.ang) * k4; c.y += (A.waterY + c.dh * 0.2 - c.y) * k4; c.wagF = 0.4; c.lay = s === 'narwhal' ? 4 : 3;
+          if (!c.did && c.timer < 1.6) { c.did = true; spout(c.x + c.dir * c.dw * 0.2, A.waterY - 2, 8); ripple(c.x); }
+          if (c.timer < 0) { c.breath = rnd(14, 26); arSwimSpot(c); c.state = 'deep'; }
+        } else if (st === 'totusk') {
+          o = c.mate; if (!o || o.mate !== c || c.timer < -9) { c.state = 'deep'; c.mate = null; arSwimSpot(c); break; }
+          if (c.ready || rvCruise(c, dt, 0.06)) { c.ready = true; c.dir = o.x > c.x ? 1 : -1; c.ang += (0 - c.ang) * k4; if (o.ready) { c.state = o.state = 'tusk'; c.timer = o.timer = 3.6; ripple((c.x + o.x) / 2); } }
+        } else if (st === 'tusk') { c.lay = 4; c.ang += (-0.4 * c.dir + Math.sin(t * 4 + c.ph) * 0.06 - c.ang) * k4; c.wagF = 0.5; if (Math.random() < dt * 1.5) ripple(c.x + c.dir * c.dw * 0.4); if (c.timer < 0) { c.mate = null; c.breath = rnd(14, 26); c.cool = rnd(24, 40); arSwimSpot(c); c.state = 'deep'; } }   // two narwhals cross tusks
+        else if (st === 'ring') {                      // a beluga blows a ring of bubbles, watches it, then swims through
+          c.ang += (0 - c.ang) * k4; c.wagF = 0.3;
+          if (c.timer < 0) { q = { x: cl(c.x + c.dir * c.dw * 0.62, 20, W - 20), y: c.y - c.dh * 0.05, r: 5, life: 8, pop: false }; A.brings.push(q); c.ring = q; arBubbles(q.x, q.y, 2); c.state = 'watch'; c.timer = 2; }
+        } else if (st === 'watch') { c.ang = Math.sin(t * 3 + c.ph) * 0.06; c.wagF = 0.3; if (Math.random() < dt * 2.2) fxBit(A, 6, c.x + c.dir * c.dw * 0.3, c.y - c.dh * 0.4, c.dir * rnd(4, 14), -rnd(18, 28), Math.max(4, U * 0.013), 2.6, '#FFFFFF'); if (c.timer < 0) { c.state = 'thru'; } }
+        else if (st === 'thru') { q = c.ring; if (!q || q.pop || A.brings.indexOf(q) < 0) { arSwimSpot(c); c.state = 'deep'; break; } c.tx = cl(q.x + c.dir * c.dw * 0.5, m, W - m); c.ty = q.y; if (rvCruise(c, dt, 0.16) || Math.abs(c.x - q.x) < c.dw * 0.15) { q.pop = true; c.pop = Math.max(c.pop, 0.4); } }
+        else if (st === 'tolook') { if (rvCruise(c, dt, 0.09)) { c.state = 'ring'; c.timer = 0.5; } }
+        else if (st === 'tobreach') { if (rvCruise(c, dt, 0.11)) { c.state = 'breach'; c.dir = c.bdir; c.k = 0; c.x0 = c.x; c.y0 = c.y; c.wet = 0; } }
+        else if (st === 'breach') {                    // right out of the water, and back in with a crash
+          c.k += dt / 1.5; e = Math.min(1, c.k); d = c.y0 - (A.waterY - c.dh * 0.95); c.x = c.x0 + c.dir * c.span * e; c.y = c.y0 - 4 * d * e * (1 - e);
+          c.ang = Math.atan2(-4 * d * (1 - 2 * e), c.span) * c.dir; c.lay = 4; c.wagF = 1.6;
+          if (c.wet === 0 && c.y < A.waterY) { c.wet = 1; spout(c.x, A.waterY, 10); ripple(c.x); }
+          if (c.wet === 1 && e > 0.5 && c.y > A.waterY) { c.wet = 2; spout(c.x, A.waterY, 22); ripple(c.x - 20); ripple(c.x + 24); ripple(c.x); A.fv += 1.1; schoolScare(S, c.x, arBox()); fxNote(A, c.x, A.waterY - H * 0.12, 'SPLASH!'); }
+          if (c.k >= 1) { c.ang = 0; arSwimSpot(c); c.state = 'deep'; c.breath = rnd(14, 24); }
+        } else if (st === 'tohop') { if (rvCruise(c, dt, 0.08)) { c.state = 'hop'; c.timer = 3.6; } }
+        else if (st === 'hop') {                       // stands on its tail with its head out of the water to look about
+          c.lay = 4; e = c.timer > 0.9 ? 1 : Math.max(0, c.timer / 0.9); c.ang += (c.dir * (-1.4 + Math.sin(t * 1.5) * 0.06) * e - c.ang) * k4; c.y += (A.waterY + c.dw * 0.1 + (1 - e) * c.dh - c.y) * Math.min(1, dt * 2.5); c.wagF = 0.3;
+          if (Math.random() < dt * 1.6) ripple(c.x + (Math.random() - 0.5) * 20);
+          if (c.timer < 0) { c.ang *= 0.5; arSwimSpot(c); c.state = 'deep'; c.breath = rnd(14, 24); }
+        } else if (st === 'towash') { if (rvCruise(c, dt, 0.1)) { c.state = 'wash'; c.dir = 1; c.tx = Math.min(W - m, F.x + F.w + m * 0.4); c.did = false; } }
+        else if (st === 'wash') {                      // rushes under the floe so that its wave tips the walrus in
+          c.wagF = 1.6; c.ang += (0 - c.ang) * k4; c.x += 0.3 * W * dt; if (Math.random() < dt * 20) ripple(c.x + (Math.random() - 0.5) * c.dw * 0.6);
+          if (!c.did && c.x > F.x + F.w * 0.3) { c.did = true; A.fv += 1.7; A.kickT = tNow; spout(F.x, A.waterY, 9); spout(F.x + F.w, A.waterY, 9); }
+          if (c.x >= c.tx) { arSwimSpot(c); c.tx = Math.min(c.tx, W * 0.6); c.state = 'deep'; }
+        } else {
+          if (c.breath < 0) { c.tx = arOpen(c); c.ty = A.waterY + c.dh * 0.2; c.state = 'up'; break; }
+          if (s === 'beluga' && A.look && tNow - A.look.t < 0.3) { c.tx = cl(A.look.x - (A.look.x > c.x ? 1 : -1) * c.dw * 0.7, m, W - m); c.ty = cl(A.look.y, c.top - c.dh * 0.3, c.bot); c.state = 'tolook'; break; }
+          if (rvCruise(c, dt, s === 'orca' ? 0.065 : 0.045)) arSwimSpot(c);
+          if (c.cool < 0) {
+            c.cool = rnd(13, 24); q = Math.random(); o = null;
+            if (s === 'narwhal') {
+              creatures.forEach(function (n2) { if (n2 !== c && n2.place === 'arctic' && n2.sp === 'narwhal' && n2.state === 'deep') o = n2; });
+              if (o) { d = o.x > c.x ? 1 : -1; q = cl((c.x + o.x) / 2, c.dw * 1.1, Math.max(c.dw * 1.2, F.x - c.dw * 1.1)); c.mate = o; o.mate = c; c.tx = q - d * c.dw * 0.56; o.tx = q + d * o.dw * 0.56; c.ty = A.waterY + c.dh * 0.25; o.ty = A.waterY + o.dh * 0.25; c.ready = o.ready = false; c.state = o.state = 'totusk'; c.timer = o.timer = 0; o.cool = rnd(24, 40); }
+            } else if (s === 'beluga') { c.state = 'ring'; c.timer = 0.8; }
+            else {
+              creatures.forEach(function (w) { if (w.place === 'arctic' && w.sp === 'walrus' && w.state === 'rest' && !w.asleep) o = w; });
+              if (o && q < 0.3 && !A.night) { c.tx = Math.max(m, F.x - m - W * 0.12); c.ty = A.waterY + c.dh * 0.6; c.state = 'towash'; }
+              else if (q < 0.66) { c.span = Math.min(W * 0.3, Math.max(40, F.x - m * 1.4 - m)); d = Math.max(m + 4, F.x - m * 0.6); c.bdir = Math.random() < 0.5 ? -1 : 1; c.tx = c.bdir > 0 ? rnd(m, Math.max(m, d - c.span)) : rnd(Math.min(d, m + c.span), d); c.ty = Math.min(c.bot, A.waterY + H * 0.24); c.state = 'tobreach'; }
+              else { c.tx = arOpen(c); c.ty = A.waterY + c.dh * 0.9; c.state = 'tohop'; }
+            }
+          }
+        }
+        break;
+      case 'snowy':
+        if (st === 'perch') {
+          c.lay = 1; c.flapF += (-0.78 - c.flapF) * k8; c.ang = 0; o = arOnIce({ fox: 1 }, c, 0.06);
+          if (A.lem && A.lem.st === 'run' && c.cool < 0) { c.cool = rnd(10, 18); c.tx = A.holes[A.lem.to].x; c.ty = feet - c.dh * 0.42; c.state = 'swoop'; }       // a lemming on the run
+          else if (c.timer < 0 || o) { i = c.tx; perchOn(c); if (Math.abs(c.tx - i) < W * 0.1) perchOn(c); c.state = 'fly'; }
+        } else if (st === 'swoop') { c.lay = 2; d = rvFly(c, c.tx, c.ty, 0.32, dt, t); c.flapF = 0.85; if (d) { c.state = 'miss'; c.timer = 1.3; arSnow(c.x, feet, 8); } }
+        else if (st === 'miss') { c.lay = 1; c.flapF += (-0.78 - c.flapF) * k8; c.ang = Math.sin(t * 6) * 0.05; if (c.timer < 0) { c.ang = 0; perchOn(c); c.state = 'fly'; } }
+        else { c.lay = 2; if (rvFly(c, c.tx, c.ty, 0.15, dt, t)) { c.state = 'perch'; c.timer = A.night ? rnd(2.5, 5) : rnd(4, 9); } c.flapF = 0.12 + 0.88 * Math.cos(t * 7.5 + c.ph); }
+        break;
+      case 'tern':
+        if (c.eatT > 0) { c.eatT -= dt; if (c.eatT <= 0) c.fish = 0; }
+        if (st === 'tohover') { c.lay = 2; c.ang = 0; if (rvFly(c, c.tx, c.ty, 0.22, dt, t)) { c.state = 'hover'; c.timer = 1.3; } }
+        else if (st === 'hover') { c.lay = 2; c.flapF = Math.cos(t * 24 + c.ph); c.y += Math.sin(t * 5) * 0.25; if (c.timer < 0) { c.state = 'dive'; c.k = 0; c.y0 = c.y; } }       // hangs in the air over the water, then drops
+        else if (st === 'dive') { c.lay = 4; c.k += dt / 0.5; e = Math.min(1, c.k); c.y = c.y0 + (A.waterY - c.dh * 0.02 - c.y0) * e * e; c.ang = c.dir * 0.9; c.flapF = -0.6; if (c.k >= 1) { spout(c.x, A.waterY, 5); ripple(c.x); c.fish = 1; c.state = 'lift'; c.k = 0; c.y0 = c.y; } }
+        else if (st === 'lift') { c.lay = c.k < 0.4 ? 4 : 2; c.k += dt / 0.9; e = Math.min(1, c.k); c.y = c.y0 + (c.baseY - c.y0) * e; c.x = cl(c.x + c.dir * 0.1 * W * dt, m, W - m); c.ang = -0.3 * c.dir * (1 - e); c.flapF = 0.12 + 0.88 * Math.cos(t * 16 + c.ph); if (c.k >= 1) { c.ang = 0; c.state = 'fly'; c.eatT = 1.6; } }
+        else if (st === 'mob') {                       // dives at the head of anything that walks under it
+          o = c.vic; c.lay = 2;
+          if (!o || o.asleep || o.lay !== 1 || creatures.indexOf(o) < 0 || c.timer < 0) { c.state = 'fly'; c.ang = 0; c.cool = rnd(12, 20); break; }
+          d = rvFly(c, o.x + o.dir * o.dw * 0.3, o.y - o.dh * 0.66 + Math.sin(t * 9) * o.dh * 0.16, 0.3, dt, t); c.flapF = Math.cos(t * 20 + c.ph);
+          if (d || Math.hypot(c.x - o.x, c.y - o.y) < o.dh * 0.9) { o.duck = 0.35; if (!c.said) { c.said = true; c.timer = 2.4; fxNote(A, c.x, c.y - c.dh * 0.6, 'kee-arr!'); } }
+        } else {
+          c.lay = 2; c.x += c.dir * c.speed * 1.9 * W * dt; turnAtEdges(c, m); c.ang = 0;
+          c.y += (c.baseY + Math.sin(t * 0.6 + c.ph) * H * 0.05 - c.y) * Math.min(1, dt * 1.6); c.flapF = 0.12 + 0.88 * Math.cos(t * 11 + c.ph);
+          if (A.jumpAt && tNow - A.jumpAt.t < 0.3) { c.tx = cl(A.jumpAt.x, m, W - m); c.ty = A.waterY - H * 0.2; c.state = 'tohover'; c.cool = rnd(8, 14); break; }
+          if (c.cool < 0) {
+            c.cool = rnd(10, 18); o = arOnIce({ pbear: 1, fox: 1 }, c, 1);
+            if (o && Math.random() < 0.5) { c.vic = o; c.state = 'mob'; c.said = false; c.timer = 6; }
+            else { c.tx = rnd(m, Math.max(m + 10, F.x - m)); c.ty = A.waterY - H * 0.2; c.state = 'tohover'; }
+          }
+        }
+        break;
+    }
+    c.face += (c.dir - c.face) * Math.min(1, dt * 5);
+    return true;
+  }
+  function arcticTap(x, y) {
+    var F = A.floe, i, p, feet = arFeet();
+    for (i = 0; i < A.holes.length; i++) if (Math.hypot(x - A.holes[i].x, y - A.holes[i].y) < U * 0.06) { if (!arLemming(i)) arSnow(x, feet, 5); return 'hole'; }
+    if (x > F.x && x < F.x + F.w && Math.abs(y - (floeTop(tNow) + F.h * 0.3)) < F.h * 0.6) { A.fv += (x < F.x + F.w / 2 ? -1 : 1) * 1.4; A.kickT = tNow; ripple(F.x + 6); ripple(F.x + F.w - 6); return 'floe'; }
+    if (y < A.iceY - H * 0.01) {
+      for (i = 0; i < A.perches.length; i++) {
+        p = A.perches[i];
+        if (Math.abs(x - p.x) < p.w * 0.45 && y > p.y - 4) {     // snow slides off the hummock, and anyone sitting on it takes off
+          arSnow(x, p.y + p.h * 0.3, 10);
+          creatures.forEach(function (c) { if (c.place === 'arctic' && !c.asleep && Math.abs(c.x - p.x) < p.w * 0.4) { if (c.sp === 'snowy' && c.state === 'perch') c.timer = -1; if (c.sp === 'puffin' && c.state === 'perch') c.timer = -1; } });
+          return 'hummock';
+        }
+      }
+      if (A.night) { A.flare = 1; A.star = { x: cl(x, W * 0.2, W * 0.8), y: Math.min(y, A.iceY * 0.5), k: 0, dir: x > W / 2 ? -1 : 1 }; return 'aurora'; }
+      for (i = 0; i < 14; i++) flake(x + (Math.random() - 0.5) * W * 0.16, y + (Math.random() - 0.5) * H * 0.08); A.flurry = 6; return 'snow';
+    }
+    if (y < A.waterY) { arSnow(x, feet, 8); A.poke = { x: x, t: tNow }; return 'snowtap'; }
+    if (y > A.bedY - H * 0.03) { arSilt(x, A.bedY, 7); arBubbles(x, A.bedY - 4, 4); A.clam = { x: x, t: tNow }; return 'bed'; }
+    if (y < A.waterY + H * 0.08) {                     // little fish jump, which the tern and the puffin cannot resist
+      ripple(x); for (i = 0; i < 2; i++) A.jump.push({ x: x + (i ? U * 0.05 : -U * 0.03), k: -i * 0.25, dir: i ? -1 : 1 });
+      A.jumpAt = { x: x, t: tNow }; return 'fish';
+    }
+    ripple(x); arBubbles(x, y, 5); if (Math.hypot(x - A.school.x, y - A.school.y) < W * 0.14) schoolScare(A.school, x, arBox());
+    A.look = { x: x, y: y, t: tNow }; return 'water';
+  }
+  function arLay(c) { if (c.sp) return c.lay; var k = c.kind; return k === 'fly' ? (c.z < 0.42 ? 0 : 2) : k === 'flyperch' ? (c.state === 'perch' ? 1 : 2) : k === 'walk' || k === 'hop' ? 1 : k === 'dive' || k === 'haul' && c.state !== 'deep' ? 4 : 3; }
+  function arFish(g, x, y, s, a) { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#DDEBF2'; g.beginPath(); g.ellipse(0, 0, s * 0.5, s * 0.2, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(-s * 0.4, 0); g.lineTo(-s * 0.75, -s * 0.2); g.lineTo(-s * 0.75, s * 0.2); g.closePath(); g.fill(); g.fillStyle = '#6F93A8'; g.beginPath(); g.ellipse(0, -s * 0.07, s * 0.4, s * 0.08, 0, Math.PI, 0); g.fill(); g.restore(); }
+  function arcticDrawSky(g, t) {
+    var s = A.star, i, x, cols, k, f = A.flare;
+    if (A.nk < 0.02) return;
+    g.globalAlpha = A.nk; drawAurora(g, lowPower ? 0 : A.at, f);
+    if (!lowPower) for (i = 0; i < 30; i++) {            // the tall rays that shimmer along the curtain
+      x = W * (i + 0.5) / 30 + Math.sin(A.at * 0.13 + i) * W * 0.012; k = 0.5 + 0.5 * Math.sin(A.at * 0.6 + i * 1.9) * Math.sin(A.at * 0.23 + i * 0.7);
+      g.globalAlpha = A.nk * Math.min(0.5, (0.07 + 0.16 * k) * (1 + 1.4 * f)); g.fillStyle = f > 0.3 && i % 3 === 0 ? '#F4A6E0' : i % 2 ? '#9CF7C8' : '#7FE8D8';
+      cols = A.iceY * (0.3 + 0.06 * Math.sin(x * 2.2 * Math.PI / W + A.at * 0.1)); g.beginPath(); g.moveTo(x - W * 0.011, cols); g.lineTo(x + W * 0.011, cols); g.lineTo(x + W * 0.004, cols - A.iceY * (0.16 + 0.2 * k)); g.lineTo(x - W * 0.004, cols - A.iceY * (0.16 + 0.2 * k)); g.closePath(); g.fill();
+    }
+    g.globalAlpha = A.nk;
+    if (s) { k = s.k; g.strokeStyle = 'rgba(255,255,255,' + (0.9 * Math.sin(k * Math.PI)) + ')'; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(s.x + s.dir * W * 0.22 * k, s.y + H * 0.1 * k); g.lineTo(s.x + s.dir * W * 0.22 * Math.max(0, k - 0.18), s.y + H * 0.1 * Math.max(0, k - 0.18)); g.stroke(); }
+    g.globalAlpha = 1;
+  }
+  function arcticDrawIce(g, t) {                         // the lemming, and by night a glow on the snow under the lights
+    var L = A.lem, s = Math.max(9, U * 0.034), h, x, y, a;
+    if (!L) return;
+    h = A.holes[L.st === 'run' ? L.to : L.from];
+    if (L.st === 'run') { x = L.x; y = h.y - s * 0.3 - Math.abs(Math.sin(t * 30)) * 2; a = L.dir; }
+    else { x = h.x; y = h.y + s * 0.3 - Math.sin(Math.min(1, L.k * (L.st === 'look' ? 4 : 1.6)) * Math.PI / 2) * s * 0.7 * (L.st === 'look' && L.k > 0.8 ? (1 - L.k) * 5 : 1); a = L.dir; }
+    g.save(); g.beginPath(); g.rect(0, 0, W, h.y + 1); g.clip(); g.translate(x, y); g.scale(a, 1);
+    g.fillStyle = '#9A7650'; g.beginPath(); g.ellipse(0, 0, s * 0.55, s * 0.36, 0, 0, 7); g.fill();
+    g.fillStyle = '#7C5C3B'; g.beginPath(); g.arc(s * 0.22, -s * 0.3, s * 0.11, 0, 7); g.fill();
+    g.fillStyle = '#F3E6CF'; g.beginPath(); g.ellipse(s * 0.1, s * 0.14, s * 0.3, s * 0.14, 0, 0, 7); g.fill();
+    g.fillStyle = '#1E2A33'; g.beginPath(); g.arc(s * 0.36, -s * 0.08, s * 0.07, 0, 7); g.fill(); g.restore();
+  }
+  function arcticDrawWater(g, t) {                       // bubble rings under the water
+    var i, b;
+    for (i = 0; i < A.brings.length; i++) { b = A.brings[i]; g.globalAlpha = Math.min(0.85, b.life); g.strokeStyle = '#FFFFFF'; g.lineWidth = Math.max(2.5, b.r * 0.22); g.beginPath(); g.ellipse(b.x, b.y, b.r * 0.45, b.r, 0, 0, 7); g.stroke(); }
+    g.globalAlpha = 1;
+  }
+  function arcticDrawFront(g, dt, t) {
+    var i, b, c, s = Math.max(8, U * 0.028), e;
+    for (i = 0; i < creatures.length; i++) {             // what the puffin and the tern have caught
+      c = creatures[i]; if (c.place !== 'arctic' || !c.fish || c.gone) continue;
+      if (c.sp === 'puffin') { arFish(g, c.x + c.dir * c.dw * 0.4, c.y - c.dh * 0.03, s, 1.3); arFish(g, c.x + c.dir * c.dw * 0.43, c.y - c.dh * 0.03, s, 1.75); }
+      else arFish(g, c.x + c.dir * c.dw * 0.47, c.y + c.dh * 0.06, s, 1.5);
+    }
+    for (i = 0; i < A.jump.length; i++) { b = A.jump[i]; if (b.k < 0) continue; e = b.k; arFish(g, b.x + b.dir * U * 0.1 * e, A.waterY - Math.sin(e * Math.PI) * H * 0.075, s * 1.1, Math.atan2(-Math.cos(e * Math.PI), b.dir * 0.6)); }
+  }
+
+  /* ---------------- the rainforest: day and night, rain, and every animal in its own way ---------------- */
+  var JDAY = { macaw: 1, toucan: 1, morpho: 1, monkey: 1, dartfrog: 1, basilisk: 1 }, JNIGHT = { treefrog: 1, viper: 1 };     // the sloth and the jaguar keep their own hours
+  function setJNight(v) { F.night = !!v; try { localStorage.setItem('paper-reef-jnight', F.night ? '1' : '0'); } catch (e) {} refreshChrome(); }
+  function foRain() { F.rainT = rnd(210, 330); if (F.rain > 0) return; F.rainLen = 14; F.rain = 14; F.alarm2 = tNow; }
+  function foRainK() { if (!(F.rain > 0)) return 0; var e = F.rainLen - F.rain; return e < 2 ? e / 2 : F.rain < 2.5 ? F.rain / 2.5 : 1; }
+  function foFloor() { return F.floorY + H * 0.045; }
+  function foLeafBits(x, y, n, col) { for (var i = 0; i < n; i++) fxBit(F, 2, x + (Math.random() - 0.5) * 14, y, rnd(-14, 14), rnd(14, 30), 2.4 + Math.random() * 2, 2.2, col || '#57AE5F').fl = foFloor(); }
+  function foDrops(x, y, n) { for (var i = 0; i < n; i++) fxBit(F, 1, x + (Math.random() - 0.5) * 14, y, rnd(-30, 30), rnd(-40, 10), 1.8 + Math.random() * 1.4, 1.4, '#BFE9F5').fl = foFloor(); }
+  function foSplash(x) { F.splashes.push({ x: x, y: F.streamY + H * 0.004, r: 3, life: 0.8 }); for (var i = 0; i < 5; i++) fxBit(F, 1, x + (Math.random() - 0.5) * 10, F.streamY, rnd(-70, 70), -rnd(60, 150), 1.8 + Math.random() * 1.6, 0.8, '#D8F3F8').fl = F.streamY + 2; }
+  function foNear(kinds, c, rad, any) {                  // the nearest of these animals (awake ones only, unless told otherwise)
+    var best = null, i, o;
+    for (i = 0; i < creatures.length; i++) { o = creatures[i]; if (o !== c && o.place === 'forest' && kinds[o.sp] && (any || !o.asleep) && Math.abs(o.x - c.x) < rad * W && (!best || Math.abs(o.x - c.x) < Math.abs(best.x - c.x))) best = o; }
+    return best;
+  }
+  function foPerch(c) {                                  // a place on a branch for a bird
+    var b = pick(F.branches, Math.random()), m = c.dw * 0.5;
+    c.tx = b.x0 + m + Math.random() * Math.max(1, b.x1 - b.x0 - 2 * m); c.ty = b.y - F.th * 0.5 - c.dh * 0.46;
+  }
+  function foVineTip(v) { var L = v.len * 0.92; return [v.x + Math.sin(v.th) * L, Math.cos(v.th) * L]; }
+  function forestBuildLife() {
+    var T = F.trunks, B = F.branches, i, fs = U * 0.07, r = rng(555);
+    F.bits = []; F.notes = []; F.zs = []; F.fr = []; F.drops = []; F.fish = []; F.alarm = -99; F.alarm2 = -99; F.streamTap = null; F.rain = 0; F.rainLen = 14; F.rainT = rnd(110, 190); F.wet = 0; F.dripT = 0; F.grow = 0; F.antScare = 0;
+    F.fruits = [[B[0], 0.3], [B[1], 0.42], [B[2], 0.56], [B[3], 0.62]].map(function (q) { return { b: q[0], x: q[0].x0 + (q[0].x1 - q[0].x0) * q[1], y: q[0].y + F.th * 0.5, n: 3, regrow: 0 }; });
+    F.flowers = [[B[0], 0.55], [B[2], 0.3], [B[3], 0.4]].map(function (q) { return { x: q[0].x0 + (q[0].x1 - q[0].x0) * q[1], y: q[0].y - F.th * 0.5 - fs * 0.35 }; });
+    F.hum = { x: -40, y: H * 0.3, st: 'away', fi: 0, t: rnd(6, 14) };
+    F.ants = []; for (i = 0; i < 13; i++) F.ants.push({ u: i / 13, up: i % 4 === 3, j: r() * 6 });
+    F.antPath = [[T[0].x + T[0].w * 0.14, H * 0.14], [T[0].x + T[0].w * 0.14, F.floorY - H * 0.012], [W * 0.215, F.floorY + H * 0.045], [W * 0.245, F.floorY + H * 0.05]];
+    F.flies = []; for (i = 0; i < 14; i++) F.flies.push({ ax: W * (0.08 + 0.84 * r()), ay: H * (0.2 + 0.56 * r()), ph: r() * 6, sp: 0.3 + r() * 0.4, gone: 0, x: 0, y: 0 });
+    F.vines.forEach(function (v) { v.th = 0; v.tv = 0; v.rider = null; });
+    F.leaves.forEach(function (l) { l.kick = 0; l.kv = 0; });
+  }
+  function forestTick(dt) {
+    var i, d, f, h = F.hum, fl, k, c, v, l, n;
+    if (F.rain > 0) {                                    // a shower: everything drips, and the frogs love it
+      F.rain -= dt; F.wet = Math.min(1, F.wet + dt * 0.25);
+      if (Math.random() < dt * 14 * foRainK()) F.splashes.push({ x: Math.random() * W, y: F.streamY + H * (0.004 + Math.random() * 0.03), r: 2, life: 0.5 });
+      if (F.rain <= 0) F.rainT = rnd(210, 330);
+    } else { F.wet = Math.max(0, F.wet - dt / 50); F.rainT -= dt; if (F.rainT < 0) foRain(); }
+    F.grow += ((F.wet > 0.25 ? 1 : 0) - F.grow) * Math.min(1, dt * 0.5);
+    if (F.wet > 0.15) { F.dripT -= dt; if (F.dripT < 0) { F.dripT = rnd(0.25, 0.9) / F.wet; l = F.leaves[Math.floor(Math.random() * F.leaves.length)]; foDrops(l.x + l.dir * U * 0.09, l.y + 3, 1); } }
+    for (i = 0; i < F.leaves.length; i++) { l = F.leaves[i]; l.kick += l.kv * dt; l.kv += (-l.kick * 120 - l.kv * 5) * dt; }
+    for (i = 0; i < F.vines.length; i++) { v = F.vines[i]; if (!v.rider) { v.th += v.tv * dt; v.tv += (-v.th * 7 - v.tv * 0.9) * dt; } }
+    for (i = 0; i < F.fruits.length; i++) { f = F.fruits[i]; if (f.n < 3) { f.regrow -= dt; if (f.regrow < 0) { f.n++; f.regrow = 30; } } }
+    for (i = F.drops.length - 1; i >= 0; i--) {
+      f = F.drops[i];
+      if (f.st === 'fall') { f.vy += 900 * dt; f.y += f.vy * dt; if (f.y >= f.gy) { f.y = f.gy; if (f.vy > 160) f.vy = -f.vy * 0.35; else { f.st = 'lie'; f.life = 26; } } }
+      else { f.life -= dt; if (f.life < 0 || f.eaten) F.drops.splice(i, 1); }
+    }
+    for (i = F.fish.length - 1; i >= 0; i--) { f = F.fish[i]; f.k += dt / 0.7; if (f.k >= 1) { F.splashes.push({ x: f.x + f.dir * U * 0.09, y: F.streamY + H * 0.004, r: 3, life: 0.7 }); F.fish.splice(i, 1); } }
+    F.antScare = Math.max(0, F.antScare - dt); for (i = 0; i < F.ants.length; i++) { f = F.ants[i]; f.u += (f.up ? -1 : 1) * dt * 0.035 * (F.antScare > 0 ? 0.2 : 1); if (f.u > 1) f.u -= 1; if (f.u < 0) f.u += 1; }
+    for (i = 0; i < F.flies.length; i++) { f = F.flies[i]; if (f.gone > 0) f.gone -= dt; f.x = f.ax + Math.sin(tNow * f.sp + f.ph) * W * 0.05 + Math.sin(tNow * f.sp * 2.3 + f.ph * 2) * W * 0.015; f.y = f.ay + Math.cos(tNow * f.sp * 1.3 + f.ph) * H * 0.05; }
+    // the hummingbird goes from flower to flower by day
+    h.t -= dt;
+    if (h.st === 'away') { if (h.t < 0 && !F.night && !(F.rain > 0)) { h.st = 'to'; h.fi = Math.floor(Math.random() * F.flowers.length); h.x = h.fi === 0 ? -30 : W + 30; h.y = H * 0.2; h.n = 2 + Math.floor(Math.random() * 2); } }
+    else if (h.st === 'to') { fl = F.flowers[h.fi]; k = fl.x - U * 0.05 * (h.x < fl.x ? 1 : -1); d = Math.hypot(k - h.x, fl.y - U * 0.03 - h.y); n = 0.5 * W * dt; h.dir = fl.x > h.x ? 1 : -1; if (d <= n) { h.x = k; h.y = fl.y - U * 0.03; h.st = 'sip'; h.t = rnd(1.6, 2.6); } else { h.x += (k - h.x) / d * n; h.y += (fl.y - U * 0.03 - h.y) / d * n; } }
+    else if (h.st === 'sip') { fl = F.flowers[h.fi]; h.dir = fl.x > h.x ? 1 : -1; if (F.night || F.rain > 0 || tNow - F.alarm < 0.4) h.n = 0; if (h.t < 0 || h.n === 0) { if (--h.n > 0) { h.fi = (h.fi + 1) % F.flowers.length; h.st = 'to'; } else { h.st = 'leave'; h.dir = h.x > W / 2 ? 1 : -1; } } }
+    else { h.x += h.dir * 0.6 * W * dt; h.y -= H * 0.1 * dt; if (h.x < -40 || h.x > W + 40) { h.st = 'away'; h.t = rnd(16, 34); } }
+  }
+  function forestStart(c) {
+    var s = c.sp, m = c.dw * 0.55, fit;
+    c.ang = 0; c.sq = 1; c.sqx = 1; c.sc = 1; c.gone = false; c.clipY = null; c.clipE = null; c.pvx = undefined; c.noflip = false; c.air = 0; c.timer = rnd(0.5, 4); c.cool = rnd(4, 12); c.zt = 0; c.asleep = false; c.hk = undefined; c.hw = 0; c.k = 0; c.pause = 0; c.tongue = 0; c.toss = 0; c.croak = 0; c.strike = 0; c.tng = 0; c.swipe = 0; c.rc = 0; c.roost = 0; c.said = false; c.lay = 2;
+    if (s === 'sloth' || s === 'monkey' || s === 'viper') {
+      fit = F.branches.filter(function (b) { return b.x1 - b.x0 > c.dw * 1.25; }); c.br = pick(fit.length ? fit : F.branches, c.fy);
+      c.x = cl(c.br.x0 + (c.br.x1 - c.br.x0) * c.fx, c.br.x0 + m, c.br.x1 - m); c.lay = 1;
+      if (s === 'viper') { c.y = c.br.y - F.th * 0.5 - c.dh * 0.36; c.state = 'slide'; }
+      else { c.pvx = 0.5; c.pvy = 0; c.yTop = c.br.y - F.th * 0.42; c.y = c.yTop + c.dh / 2; c.state = s === 'sloth' ? 'creep' : 'swing'; c.timer = rnd(4, 9); if (s === 'sloth') c.cool = rnd(40, 80); }
+    } else if (s === 'treefrog') { c.li = Math.floor(c.fy * F.leaves.length) % F.leaves.length; c.x = F.leaves[c.li].x; c.y = F.leaves[c.li].y - c.dh * 0.42; c.state = 'sit'; c.timer = rnd(1, 4); c.lay = 1; }
+    else if (s === 'dartfrog' || s === 'jaguar') { rebase(c); c.y = c.baseY; c.state = s === 'jaguar' ? 'prowl' : 'sit'; c.tx = rnd(m, W - m); c.lay = 3; c.cool2 = rnd(25, 50); }
+    else if (s === 'basilisk') { rebase(c); c.y = c.baseY; c.state = 'rest'; c.timer = rnd(1, 3); c.lay = 4; }
+    else { rebase(c); if (c.y === undefined || !isFinite(c.y)) c.y = c.baseY; c.state = s === 'morpho' ? 'flit' : 'fly'; if (s === 'toucan') foPerch(c); if (s === 'morpho') { c.noflip = true; wander(c); c.vx = c.vy = 0; } }
+  }
+  function forestPoke(c) {
+    var s = c.sp;
+    if (c.asleep) { fxNote(F, c.x, c.y - c.dh * 0.6, 'zzz'); return; }
+    if (s === 'jaguar' && c.state === 'prowl') { c.state = 'roar'; c.timer = 2; c.said = false; }
+    else if (s === 'toucan' && c.state === 'perch') c.toss = 1.1;
+    else if (s === 'macaw' && c.state === 'perch') { c.timer = Math.max(c.timer, 3.2); c.said = false; }
+    else if (s === 'monkey' && c.state === 'swing') c.timer = -1;
+    else if (s === 'treefrog' && c.state === 'sit') { c.croak = 0.7; fxNote(F, c.x, c.y - c.dh * 0.7, 'chack!', '#C8F7B0'); }
+    else if (s === 'dartfrog' && c.state === 'sit') { c.croak = 0.9; fxNote(F, c.x, c.y - c.dh * 0.8, 'bzz-bzz', '#FFD0C8'); }
+    else if (s === 'basilisk' && c.state === 'rest') c.timer = -1;
+    else if (s === 'viper' && c.strike <= 0) { c.strike = 0.5; c.sx = c.x; }
+    else if (s === 'sloth' && c.state === 'nap') c.timer = -1;
+  }
+  function foSleepSpot(c, dt, t) {                       // free drawings: find a branch (or stay put) and sleep
+    c.dozing = true;
+    if (AIR[c.kind]) {
+      if (!c.roost) { foPerch(c); c.roost = 1; }
+      if (c.roost === 1) { if (rvFly(c, c.tx, c.ty, 0.16, dt, t)) c.roost = 2; c.face += (c.dir - c.face) * Math.min(1, dt * 5); if (c.kind === 'flutter') c.ang = 0; return; }
+      c.flapF += (-0.78 - c.flapF) * Math.min(1, dt * 8); c.still = true;
+    } else { c.air = 0; if (c.baseY !== undefined && GROUND[c.kind]) c.y = c.baseY; }
+    fxZ(F, c, dt);
+  }
+  function forestUpdate(c, dt, t, m) {
+    var s = c.sp, st = c.state, k4 = Math.min(1, dt * 4), k8 = Math.min(1, dt * 8), slp, o, q, e, i, d, b, v, l, rain = F.rain > 0, alarm = tNow - F.alarm < 0.3;
+    if (!s) {
+      slp = F.night ? c.wakeAt !== 'night' : c.wakeAt === 'night';
+      if (slp) { foSleepSpot(c, dt, t); return true; }
+      if (c.dozing) { c.dozing = false; c.roost = 0; c.still = false; c.state = null; seat(c); }
+      return false;
+    }
+    c.timer -= dt; c.cool -= dt; c.clipY = null;
+    slp = F.night ? JDAY[s] : JNIGHT[s];
+    if (!slp && c.asleep) { c.asleep = false; c.sq = 1; c.sqx = 1; c.sc = 1; c.clipE = null; c.pop = Math.max(c.pop, 0.5); c.pause = 0; c.cool = rnd(4, 10); if (s === 'macaw' || s === 'toucan') { c.state = 'fly'; if (s === 'toucan') foPerch(c); c.lay = 2; } else if (s === 'morpho') { c.state = 'flit'; wander(c); } else if (s === 'monkey') { c.state = 'swing'; c.timer = rnd(3, 7); } else if (s === 'treefrog') { c.state = 'sit'; c.timer = rnd(0.5, 2); } else if (s === 'dartfrog') { c.state = 'sit'; c.timer = 1; } else if (s === 'basilisk') { c.state = 'rest'; c.timer = rnd(1, 3); } else if (s === 'viper') c.state = 'slide'; st = c.state; }
+    switch (s) {
+      case 'macaw': case 'toucan':
+        if (c.toss > 0) c.toss -= dt;
+        if (slp) {                                       // to roost: the first toucan has the hole in the tree
+          if (!c.asleep) {
+            if (st !== 'tobed') { if (st === 'eat') break; c.hole = false; if (s === 'toucan' && !creatures.some(function (x) { return x !== c && x.place === 'forest' && x.sp === 'toucan' && x.hole; })) { c.hole = true; c.tx = F.hollow.x; c.ty = F.hollow.y; } else foPerch(c); c.state = 'tobed'; c.ang = 0; }
+            c.lay = 2; if (rvFly(c, c.tx, c.ty, 0.18, dt, t)) { c.asleep = true; c.zt = 0.6; }
+            break;
+          }
+          c.flapF += (-0.78 - c.flapF) * k8; c.ang = 0;
+          if (c.hole) { c.lay = 1; c.clipE = { x: F.hollow.x, y: F.hollow.y, rx: F.hollow.rx, ry: F.hollow.ry }; c.sc += (0.5 - c.sc) * k4; c.x = F.hollow.x; c.y = F.hollow.y + c.dh * 0.06; fxZ(F, c, dt, F.hollow.x + F.hollow.rx, F.hollow.y - F.hollow.ry); }
+          else { c.lay = 1; fxZ(F, c, dt); }
+          break;
+        }
+        if (st === 'toperch' || st === 'tofruit') { c.lay = 2; c.ang = 0; if (rvFly(c, c.tx, c.ty, 0.2, dt, t)) { c.state = st === 'tofruit' ? 'eat' : 'perch'; c.timer = st === 'tofruit' ? 3.2 : rnd(4, 8); c.said = st === 'tofruit'; c.ate = false; } if (s === 'toucan') c.flapF = 0.12 + 0.88 * Math.cos(t * 10 + c.ph); }
+        else if (st === 'eat') {                         // at the fruit
+          c.lay = 1; c.flapF += (-0.78 - c.flapF) * k8; c.ang = 0.22 * c.dir * Math.abs(Math.sin(t * 6 + c.ph));
+          if (!c.ate && c.timer < 1.6) { c.ate = true; q = F.fruits[c.fi]; if (q && q.n > 0) { q.n--; q.regrow = 30; c.pop = Math.max(c.pop, 0.4); if (s === 'toucan') c.toss = 1.1; } }
+          if (c.timer < 0) { c.ang = 0; c.state = 'perch'; c.timer = rnd(2, 4); c.said = true; }
+        } else if (st === 'perch') {
+          c.lay = 1; c.flapF += (-0.78 - c.flapF) * k8;
+          if (c.toss > 0) c.ang += (-0.3 * c.dir - c.ang) * k8;       // a toucan throws a berry up and catches it
+          else {
+            c.ang += (0 - c.ang) * k4;
+            if (s === 'macaw' && !c.said && c.timer < 3) { c.said = true; fxNote(F, c.x, c.y - c.dh * 0.7, 'RAAK!', '#FFD9A0'); c.pop = Math.max(c.pop, 0.4); }
+            if (s === 'toucan' && c.cool < 0) { c.cool = rnd(3, 6); q = Math.random(); if (q < 0.45) c.toss = 1.1; else if (q < 0.75) c.dir = -c.dir; else { fxNote(F, c.x, c.y - c.dh * 0.7, 'crrrk!', '#FFE9A8'); c.pop = Math.max(c.pop, 0.35); } }
+          }
+          if ((c.timer < 0 && !rain) || alarm) { c.ang = 0; c.toss = 0; if (s === 'toucan') foPerch(c); c.state = 'fly'; c.cool = rnd(10, 18); }
+        } else if (s === 'toucan') { c.lay = 2; if (rvFly(c, c.tx, c.ty, 0.15, dt, t)) { c.state = 'perch'; c.timer = rnd(5, 9); c.cool = rnd(1, 3); } c.flapF = 0.12 + 0.88 * Math.cos(t * 10 + c.ph); }
+        else {
+          c.lay = c.z < 0.42 ? 0 : 2; o = null;
+          creatures.forEach(function (x) { if (x !== c && x.place === 'forest' && x.sp === 'macaw' && x.state === 'fly' && !x.asleep && x.rec.id < c.rec.id && (!o || x.rec.id < o.rec.id)) o = x; });
+          if (o) { c.lay = o.lay; q = o.x - o.dir * c.dw * 0.8; d = o.y + c.dh * 0.32; e = Math.hypot(q - c.x, d - c.y); i = Math.min(e, (e > c.dw ? 0.2 : c.speed * 1.9) * W * dt); if (e > 1) { c.x += (q - c.x) / e * i; c.y += (d - c.y) / e * i; } c.dir = e > c.dw * 1.5 ? (q > c.x ? 1 : -1) : o.dir; }   // macaws fly in pairs
+          else { c.x += c.dir * c.speed * 1.9 * W * dt; turnAtEdges(c, m); c.y += (c.baseY + Math.sin(t * 0.6 + c.ph) * H * 0.05 - c.y) * Math.min(1, dt * 2); }
+          c.flapF = 0.12 + 0.88 * Math.cos(t * 9 + c.ph);
+          if (c.cool < 0 || rain) { c.cool = rnd(12, 20); foPerch(c); c.state = 'toperch'; }
+        }
+        break;
+      case 'morpho':
+        c.lay = 2; c.noflip = true;
+        if (slp || rain) {                               // wings shut, on a trunk for the night or under a leaf out of the rain
+          if (st !== 'hide' && st !== 'tohide') { if (slp) { q = F.trunks[Math.floor(c.fy * 3) % 3]; c.tx = q.x + (c.fx - 0.5) * q.w * 0.5; c.ty = H * (0.5 + 0.2 * c.fx); } else { l = F.leaves[Math.floor(Math.random() * F.leaves.length)]; c.tx = l.x; c.ty = l.y + c.dh * 0.42; } c.state = st = 'tohide'; }
+          if (st === 'tohide') { d = Math.hypot(c.tx - c.x, c.ty - c.y); i = 0.12 * W * dt; c.sqx = 0.22 + 0.78 * Math.abs(Math.cos(t * 10 + c.ph)); if (d <= i) { c.x = c.tx; c.y = c.ty; c.state = 'hide'; } else { c.x += (c.tx - c.x) / d * i; c.y += (c.ty - c.y) / d * i; } }
+          else { c.sqx += (0.16 - c.sqx) * k8; c.ang += (0 - c.ang) * k4; if (slp) { c.asleep = true; fxZ(F, c, dt); } }
+          break;
+        }
+        if (st === 'hide' || st === 'tohide') { c.state = st = 'flit'; wander(c); c.vx = c.vy = 0; }
+        if (st === 'toland') {
+          q = c.on; if (q && q.eaten) q = null; if (!q) { c.state = 'flit'; wander(c); break; }
+          d = Math.hypot(q.x - c.x, q.y - c.dh * 0.3 - c.y); i = 0.1 * W * dt; c.sqx = 0.22 + 0.78 * Math.abs(Math.cos(t * 10 + c.ph)); c.ang = cl((q.x - c.x) / (W * 0.1), -1, 1) * 0.3;
+          if (d <= i) { c.x = q.x; c.y = q.y - c.dh * 0.3; c.state = 'land'; c.timer = rnd(4, 7); } else { c.x += (q.x - c.x) / d * i; c.y += (q.y - c.dh * 0.3 - c.y) / d * i + Math.sin(t * 6 + c.ph) * 0.3; }
+        } else if (st === 'land') {                      // sits with its wings slowly opening and closing
+          c.sqx = 0.25 + 0.75 * Math.abs(Math.sin(t * 1.5 + c.ph)); c.ang += (0 - c.ang) * k4; o = foNear({ macaw: 1, toucan: 1 }, c, 0.09);
+          if (c.timer < 0 || o && Math.abs(o.y - c.y) < H * 0.14 || alarm) { c.state = 'flit'; wander(c); c.vx = (o && o.x > c.x ? -1 : 1) * W * 0.2; c.vy = -H * 0.1; c.cool = rnd(6, 12); }
+        } else {
+          d = Math.hypot(c.tx - c.x, c.ty - c.y);
+          if (d < U * 0.05) wander(c);
+          else { c.vx += ((c.tx - c.x) / d * W * 0.07 - c.vx) * Math.min(1, dt * 1.6); c.vy += ((c.ty - c.y) / d * W * 0.07 - c.vy) * Math.min(1, dt * 1.6); c.x += c.vx * dt; c.y += c.vy * dt + Math.sin(t * 6 + c.ph) * H * 0.0016; }
+          c.x = cl(c.x, m, W - m); c.ang = cl(c.vx / (W * 0.07) * 0.35, -0.4, 0.4); c.sqx = 0.22 + 0.78 * Math.abs(Math.cos(t * 10 + c.ph));
+          if (c.cool < 0) { c.cool = rnd(7, 13); q = null; F.drops.forEach(function (f) { if (f.st === 'lie' && !f.eaten) q = f; }); c.on = q || F.flowers[Math.floor(Math.random() * F.flowers.length)]; c.state = 'toland'; }
+        }
+        break;
+      case 'sloth':
+        b = c.br; c.lay = 1; i = F.branches.indexOf(b); q = i === 0 || i === 2 ? b.x0 : b.x1;     // the end of the branch that joins its tree
+        if (st === 'nap') { c.ang = Math.sin(t * 0.6 + c.ph) * 0.03; fxZ(F, c, dt, c.x + c.dw * 0.3, c.yTop + c.dh * 0.25); if (c.timer < 0) { c.state = 'creep'; c.timer = rnd(5, 10); } }
+        else if (st === 'munch') { c.ang += (0.13 * c.dir - c.ang) * k4; if (Math.random() < dt * 1.3) foLeafBits(c.x + c.dir * c.dw * 0.2, c.yTop + c.dh * 0.3, 1); if (c.timer < 0) { c.state = 'creep'; c.timer = rnd(5, 10); } }
+        else if (st === 'scratch') { c.ang = Math.sin(t * 5.5) * 0.05; if (c.timer < 0) { c.state = 'creep'; c.timer = rnd(5, 10); } }
+        else if (st === 'totrunk') { d = q - c.x; c.dir = d > 0 ? 1 : -1; c.x += c.dir * 0.02 * W * dt * Math.max(0.15, Math.sin(t * 1.3 + c.ph)); c.ang = Math.sin(t * 0.7 + c.ph) * 0.05; if (Math.abs(d) < 4) { c.x = q; c.state = 'climbdown'; } }
+        else if (st === 'climbdown') { c.yTop += H * 0.04 * dt * (0.5 + 0.5 * Math.sin(t * 2.2)); c.ang = Math.sin(t * 1.5) * 0.04; if (c.yTop + c.dh >= F.floorY + 2) { c.state = 'wiggle'; c.timer = 3.2; } }      // once in a long while, all the way down to the ground
+        else if (st === 'wiggle') { c.ang = Math.sin(t * 7) * 0.11; if (c.timer < 0) c.state = 'climbup'; }
+        else if (st === 'climbup') { c.yTop -= H * 0.045 * dt * (0.5 + 0.5 * Math.sin(t * 2.2)); c.ang = Math.sin(t * 1.5) * 0.04; if (c.yTop <= b.y - F.th * 0.42) { c.yTop = b.y - F.th * 0.42; c.state = 'creep'; c.timer = rnd(5, 10); c.dir = q === b.x0 ? 1 : -1; } }
+        else {
+          c.x += c.dir * 0.016 * W * dt * Math.max(0, Math.sin(t * 1.3 + c.ph)); c.ang = Math.sin(t * 0.7 + c.ph) * 0.05;
+          if (c.x > b.x1 - m * 0.9 && c.dir > 0) c.dir = -1; if (c.x < b.x0 + m * 0.9 && c.dir < 0) c.dir = 1;
+          if (c.timer < 0) {
+            d = Math.random();
+            if (c.cool < 0) { c.cool = rnd(70, 110); c.state = 'totrunk'; }
+            else if (d < (F.night ? 0.3 : 0.55)) { c.state = 'nap'; c.timer = rnd(8, 14); c.zt = 0.5; }
+            else if (d < 0.8) { c.state = 'munch'; c.timer = rnd(4, 6); }
+            else { c.state = 'scratch'; c.timer = 1.7; }
+          }
+        }
+        c.y = c.yTop + c.dh / 2; break;
+      case 'monkey':
+        b = c.br; c.lay = 1;
+        if (st === 'leap') {
+          c.k += dt / c.dur; e = Math.min(1, c.k); c.x = c.x0 + (c.lx - c.x0) * e; c.yTop = c.y0 + (c.ly - c.y0) * e - Math.sin(e * Math.PI) * H * 0.09; c.ang = c.dir * Math.sin(e * Math.PI) * 0.5;
+          if (c.k >= 1) {
+            c.ang = 0;
+            if (c.toVine) { v = c.vine = c.toVine; c.toVine = null; v.rider = c; c.vk = 0; c.vdir = c.dir; c.state = 'ride'; }
+            else { c.br = c.toBr; c.yTop = c.br.y - F.th * 0.42; c.state = slp ? 'still' : 'swing'; c.timer = rnd(5, 10); }
+          }
+        } else if (st === 'ride') {                      // out across the gap on a vine
+          v = c.vine; c.vk += dt; v.th = 0.55 * c.vdir * Math.sin(c.vk * 2.4); v.tv = 0; q = foVineTip(v); c.x = q[0]; c.yTop = q[1] - c.dh * 0.04; c.ang = -v.th; c.dir = Math.cos(c.vk * 2.4) * c.vdir > 0 ? 1 : -1;
+          if (c.vk >= 5.89) {
+            v.rider = null; v.tv = 0.55 * c.vdir * 2.4 * Math.cos(c.vk * 2.4); c.dir = c.vdir; e = null;
+            F.branches.forEach(function (bb) { var gx = cl(c.x + c.vdir * W * 0.08, bb.x0 + m, bb.x1 - m); if (bb.x1 - bb.x0 > c.dw * 1.2 && (!e || Math.abs(gx - c.x) + Math.abs(bb.y - c.yTop) * 0.5 < e.s)) e = { b: bb, x: gx, s: Math.abs(gx - c.x) + Math.abs(bb.y - c.yTop) * 0.5 }; });
+            c.toBr = e ? e.b : b; c.lx = e ? e.x : c.x; c.ly = c.toBr.y - F.th * 0.42; c.x0 = c.x; c.y0 = c.yTop; c.k = 0; c.dur = 0.5 + Math.abs(c.lx - c.x) / W * 1.4; c.dir = c.lx >= c.x ? 1 : -1; c.state = 'leap';
+          }
+        } else if (st === 'alarm') {                     // a jaguar underneath, or a snake on the branch
+          c.ang = Math.sin(t * 14) * 0.1; c.yTop = b.y - F.th * 0.42 - Math.abs(Math.sin(t * 14)) * c.dh * 0.04;
+          if (!c.said) { c.said = true; fxNote(F, c.x, c.yTop + c.dh * 0.2, 'ook! ook!', '#FFE9A8'); }
+          if (c.timer < 0) { c.yTop = b.y - F.th * 0.42; c.state = 'swing'; c.timer = rnd(2, 5); c.cool = rnd(8, 14); }
+        } else if (st === 'toeat') { q = F.fruits[c.fi]; d = q.x - c.x; c.dir = d > 0 ? 1 : -1; c.ang = Math.sin(t * 2.6 + c.ph) * 0.3; c.x += c.dir * Math.min(Math.abs(d), 0.07 * W * dt); if (Math.abs(d) < 3) { c.state = 'eat'; c.timer = 3; c.ate = false; } }
+        else if (st === 'eat') { c.ang = Math.sin(t * 6) * 0.04; if (!c.ate && c.timer < 1.5) { c.ate = true; q = F.fruits[c.fi]; if (q && q.n > 0) { q.n--; q.regrow = 30; c.pop = Math.max(c.pop, 0.4); } } if (c.timer < 0) { c.state = 'swing'; c.timer = rnd(4, 8); } }
+        else if (slp || st === 'still') {                // asleep, or sitting out the rain
+          if (!slp && !rain) { c.state = 'swing'; c.timer = rnd(3, 7); break; }
+          c.ang = Math.sin(t * 0.6 + c.ph) * 0.03; c.yTop = b.y - F.th * 0.42; if (slp) { c.asleep = true; fxZ(F, c, dt, c.x + c.dw * 0.3, c.yTop + c.dh * 0.25); }
+        } else {
+          if (rain) { c.state = 'still'; break; }
+          o = foNear({ jaguar: 1 }, c, 0.16) || (function () { var z = foNear({ viper: 1 }, c, 0.11); return z && z.br === b ? z : null; })();
+          if ((o || alarm) && c.cool < 0) { c.state = 'alarm'; c.timer = 2.2; c.said = false; c.cool = rnd(8, 14); if (o && o.sp === 'viper') c.dir = c.x > o.x ? 1 : -1; break; }
+          d = Math.sin(t * 2.4 + c.ph); c.ang = d * 0.3; c.x += c.dir * 0.03 * W * dt * (1 + Math.cos(t * 2.4 + c.ph) * c.dir * 0.9);
+          if (c.x > b.x1 - m * 0.9 && c.dir > 0) c.dir = -1; if (c.x < b.x0 + m * 0.9 && c.dir < 0) c.dir = 1;
+          if (c.timer < 0) {
+            v = null; F.vines.forEach(function (vv) { if (!vv.rider && vv.x > W * 0.2 && vv.x < W * 0.86 && vv.len > H * 0.18 && Math.abs(vv.x - c.x) < W * 0.24 && (!v || Math.abs(vv.x - c.x) < Math.abs(v.x - c.x))) v = vv; });
+            c.x0 = c.x; c.y0 = c.yTop; c.k = 0; c.said = false;
+            if (v && Math.random() < 0.6) { c.toVine = v; c.lx = v.x; c.ly = v.len * 0.92 - c.dh * 0.04; c.dir = v.x >= c.x ? 1 : -1; if (Math.abs(v.x - c.x) < W * 0.04) c.dir = c.x < W / 2 ? 1 : -1; }
+            else { q = F.branches.filter(function (bb) { return bb !== b && bb.x1 - bb.x0 > c.dw * 1.2; }); c.toBr = q.length ? q[Math.floor(Math.random() * q.length)] : b; c.toVine = null; c.lx = cl(c.x, c.toBr.x0 + m, c.toBr.x1 - m); c.ly = c.toBr.y - F.th * 0.42; c.dir = c.lx >= c.x ? 1 : -1; }
+            c.dur = 0.55 + Math.hypot(c.lx - c.x, c.ly - c.yTop) / W * 1.3; c.state = 'leap';
+          }
+        }
+        c.y = c.yTop + c.dh / 2; break;
+      case 'treefrog':
+        c.lay = 1; l = F.leaves[c.li]; if (c.tongue > 0) c.tongue -= dt; if (c.croak > 0) { c.croak -= dt; c.sqx = 1 + 0.09 * Math.abs(Math.sin(t * 20)); } else c.sqx += (1 - c.sqx) * k8;
+        if (st === 'jump') {
+          l = F.leaves[c.to]; q = l.y - c.dh * 0.42; d = Math.hypot(l.x - c.x0, q - c.y0); c.k += dt / (0.45 + d / W * 0.9);
+          if (c.k >= 1) { c.x = l.x; c.y = q; c.li = c.to; c.state = 'sit'; c.timer = rnd(2, 6); c.air = 0; c.sq = 1; c.ang = 0; l.kv += 0.5; }
+          else { c.x = c.x0 + (l.x - c.x0) * c.k; c.air = Math.sin(c.k * Math.PI); c.y = c.y0 + (q - c.y0) * c.k - c.air * (H * 0.1 + d * 0.18); c.sq = 1 + 0.1 * c.air; c.ang = -0.18 * c.dir * Math.cos(c.k * Math.PI); }
+          break;
+        }
+        c.x = l.x; c.y = l.y - c.dh * 0.42 + l.kick * U * 0.03; c.air = 0;
+        if (slp) { c.asleep = true; c.sq += (0.74 - c.sq) * k4; c.ang = 0; if (c.startle) { c.startle = false; } fxZ(F, c, dt); break; }       // tucked up small on its leaf all day
+        c.sq += (1 - c.sq) * k4;
+        if (c.cool < 0) {
+          c.cool = rnd(5, 10) * (F.wet > 0.3 ? 0.55 : 1); q = null;
+          F.flies.forEach(function (f) { if (F.night && !(f.gone > 0) && Math.hypot(f.x - c.x, f.y - c.y) < W * 0.15) q = f; });
+          if (q && Math.random() < 0.6) { c.tongue = 0.3; c.zx = q.x; c.zy = q.y; q.gone = 7; c.dir = q.x > c.x ? 1 : -1; c.face = c.dir; }
+          else { c.croak = 0.7; fxNote(F, c.x, c.y - c.dh * 0.7, 'chack!', '#C8F7B0'); }
+        }
+        if (c.timer < 0 || c.startle) {
+          q = F.leaves.map(function (x, j) { return j; }).filter(function (j) { return j !== c.li; }).sort(function (a2, b2) { return Math.abs(F.leaves[a2].x - c.x) - Math.abs(F.leaves[b2].x - c.x); });
+          c.to = c.startle ? q[q.length - 1 - Math.floor(Math.random() * 2)] : q[Math.floor(Math.random() * 3)]; c.startle = false; c.x0 = c.x; c.y0 = c.y; c.k = 0; c.state = 'jump'; c.dir = F.leaves[c.to].x > c.x ? 1 : -1; c.face = c.dir; l.kv -= 0.4;
+        }
+        break;
+      case 'dartfrog':
+        c.lay = 3; if (c.croak > 0) { c.croak -= dt; c.sqx = 1 + 0.1 * Math.abs(Math.sin(t * 22)); } else c.sqx += (1 - c.sqx) * k8;
+        c.cool2 -= dt; q = F.trunks[1]; b = F.brom;
+        if (slp && (st === 'sit' || st === 'hopto')) { c.asleep = true; c.state = 'sit'; c.y = c.baseY; c.ang = 0; c.sq += (0.8 - c.sq) * k4; fxZ(F, c, dt); break; }
+        if (st === 'hopto') { if (arHop(c, c.tx, dt, c.dw * 0.95, c.dh * 0.75, 0.34)) { c.state = c.next || 'sit'; c.next = null; c.timer = rnd(0.8, 3); } }
+        else if (st === 'up') {                          // up the trunk to the pool of water in the bromeliad, where its tadpoles are
+          c.ang += (-1.57 * c.dir - c.ang) * k8; c.x += (q.x - c.x) * k4; c.y -= H * 0.11 * dt * Math.max(0, Math.sin(t * 7 + c.ph));
+          if (c.y <= b.y - b.s * 0.1) { c.state = 'pool'; c.timer = 4.5; fxRing(F, b.x, b.y - b.s * 0.2, 0.3, 16); foDrops(b.x, b.y - b.s * 0.3, 3); }
+        } else if (st === 'pool') { c.ang += (0 - c.ang) * k8; c.x = b.x; c.y += (b.y - b.s * 0.42 - c.y) * k4; c.clipY = b.y - b.s * 0.16; if (Math.random() < dt * 0.8) fxRing(F, b.x + rnd(-4, 4), b.y - b.s * 0.2, 0.3, 12); if (c.timer < 0) c.state = 'downtr'; }
+        else if (st === 'downtr') { c.ang += (1.57 * c.dir - c.ang) * k8; c.y += H * 0.13 * dt * Math.max(0, Math.sin(t * 7 + c.ph)); if (c.y >= c.baseY) { c.y = c.baseY; c.ang = 0; c.state = 'sit'; c.timer = 1; c.cool2 = rnd(50, 80); } }
+        else {
+          c.y = c.baseY; c.ang += (0 - c.ang) * k8; c.sq += (1 - c.sq) * k4;
+          if (foNear({ jaguar: 1 }, c, 0.1)) { c.timer = Math.max(c.timer, 0.6); c.sq = 1.08; }          // too bright to be good to eat, and it knows it
+          else if (c.timer < 0) {
+            d = Math.random();
+            if (c.cool2 < 0 && !slp) { c.tx = q.x; c.next = 'up'; c.state = 'hopto'; c.dir = q.x > c.x ? 1 : -1; }
+            else if (d < 0.3) { c.croak = 0.9; fxNote(F, c.x, c.y - c.dh * 0.8, 'bzz-bzz', '#FFD0C8'); c.timer = rnd(1.2, 2.5); }
+            else { c.tx = cl(c.x + (Math.random() < 0.5 ? -1 : 1) * c.dw * rnd(1.2, 4), m, W - m); c.state = 'hopto'; }
+            if (F.wet > 0.3) c.timer *= 0.5;
+          }
+        }
+        break;
+      case 'basilisk':
+        c.lay = 4;
+        if (st === 'run') {
+          c.x += c.dir * 0.3 * W * dt; c.air = 1; c.ang = -0.2 * c.dir; c.y = c.baseY - Math.abs(Math.sin(t * 16 + c.ph)) * c.dh * 0.05; c.splash -= dt;
+          if (c.splash < 0) { c.splash = 0.09; F.splashes.push({ x: c.x - c.dir * c.dw * 0.12, y: F.streamY + H * 0.004, r: 2, life: 0.7 }); }
+          if (c.timer < 0 || c.x > W - m || c.x < m) { c.x = cl(c.x, m, W - m); c.state = 'rest'; c.timer = rnd(2, 5); c.ang = 0; }
+        } else {
+          c.air = 0; c.y = c.baseY; c.ang = st === 'rest' && !slp && Math.sin(t * 0.9 + c.ph) > 0.8 ? -0.14 * c.dir * Math.max(0, Math.sin(t * 9)) : 0;      // a quick bob of the head
+          if (slp) { c.asleep = true; fxZ(F, c, dt); break; }
+          o = foNear({ jaguar: 1 }, c, 0.16);
+          if (c.timer < 0 || o || alarm || F.streamTap && tNow - F.streamTap.t < 0.3 || tNow - F.alarm2 < 0.3) { if (c.x > W * 0.7) c.dir = -1; else if (c.x < W * 0.3) c.dir = 1; else c.dir = o ? (c.x > o.x ? 1 : -1) : Math.random() < 0.5 ? -1 : 1; c.state = 'run'; c.timer = rnd(1.1, 2.4); c.splash = 0; }
+        }
+        break;
+      case 'viper':
+        b = c.br; c.lay = 1; c.y = b.y - F.th * 0.5 - c.dh * 0.36;
+        if (slp) { c.asleep = true; c.pause = 1; fxZ(F, c, dt, c.x + c.dir * c.dw * 0.3, c.y - c.dh * 0.5); break; }
+        c.tng -= dt; if (c.tng < -rnd(1.5, 4)) c.tng = 0.45;
+        if (c.strike > 0) {                              // a strike, quick as a blink, that never lands
+          c.strike -= dt; e = 0.5 - c.strike; c.x = c.sx + c.dir * c.dw * 0.2 * (e < 0.1 ? e / 0.1 : Math.max(0, 1 - (e - 0.1) / 0.4)); c.pause = 0;
+          if (c.strike <= 0) { c.x = c.sx; c.pause = rnd(1.5, 3); }
+        } else {
+          if (c.pause > 0) c.pause -= dt; else { c.x += c.dir * 0.014 * W * dt; if (Math.random() < dt * 0.08) c.pause = rnd(1.5, 4.5); }
+          if (c.x > b.x1 - m * 0.8 && c.dir > 0) c.dir = -1; if (c.x < b.x0 + m * 0.8 && c.dir < 0) c.dir = 1;
+          if (c.cool < 0) {
+            o = null; creatures.forEach(function (x) { if (x.place === 'forest' && x.sp === 'treefrog' && x.state === 'sit' && !x.asleep && (x.x - c.x) * c.dir > 0 && Math.abs(x.x - c.x) < W * 0.2 && Math.abs(x.y - c.y) < H * 0.25) o = x; });
+            if (o) { c.cool = rnd(9, 16); c.strike = 0.5; c.sx = c.x; o.startle = true; }
+          }
+        }
+        break;
+      case 'jaguar':
+        c.lay = 3; c.rc -= dt; o = foNear({ dartfrog: 1 }, c, 0.085, true);
+        if (o && c.rc < 0 && st !== 'recoil' && st !== 'nap') { c.state = st = 'recoil'; c.timer = 1.4; c.dir = o.x > c.x ? 1 : -1; c.y = c.baseY; c.sq = 1; fxNote(F, c.x + c.dir * c.dw * 0.3, c.y - c.dh * 0.7, '!', '#FFFFFF'); }
+        if (st === 'recoil') { c.x = cl(c.x - c.dir * 0.07 * W * dt, m, W - m); c.ang += (-0.08 * c.dir - c.ang) * k8; if (c.timer < 0) { c.ang = 0; c.rc = 9; c.state = 'prowl'; c.tx = cl(c.x - c.dir * W * 0.3, m, W - m); } }      // one sniff of a poison frog is enough
+        else if (st === 'roar') {
+          c.ang += (-0.13 * c.dir - c.ang) * k8; c.y = c.baseY;
+          if (!c.said && c.timer < 1.3) { c.said = true; fxNote(F, c.x + c.dir * c.dw * 0.3, c.y - c.dh * 0.75, 'RRRAWR!', '#FBE7A1'); F.alarm = tNow; c.pop = Math.max(c.pop, 0.5); }
+          if (c.timer < 0) { c.ang = 0; c.state = 'prowl'; c.tx = rnd(m, W - m); }
+        } else if (st === 'tostream') { if (arWalk(c, c.tx, c.speed * 0.8, dt, t)) { c.state = 'fish'; c.timer = rnd(4.5, 6.5); c.sw = 1; } }
+        else if (st === 'fish') {                        // down at the water, hooking at fish with a paw
+          c.y += (c.baseY + H * 0.03 - c.y) * k4; c.sw -= dt;
+          if (c.sw < 0) { c.sw = rnd(1.4, 2.2); c.swipe = 0.35; foSplash(c.x + c.dir * c.dw * 0.42); F.fish.push({ x: c.x + c.dir * c.dw * 0.42, k: 0, dir: c.dir }); }
+          if (c.swipe > 0) { c.swipe -= dt; c.ang = 0.1 * c.dir - 0.26 * c.dir * Math.sin(Math.max(0, c.swipe) / 0.35 * Math.PI); } else c.ang += (0.1 * c.dir - c.ang) * k4;
+          if (c.timer < 0) { c.ang = 0; c.state = 'prowl'; c.tx = rnd(m, W - m); }
+        } else if (st === 'nap') { c.sq += (0.7 - c.sq) * k4; c.ang += (0 - c.ang) * k4; c.y = c.baseY; fxZ(F, c, dt); if (c.timer < 0 || alarm) { c.state = 'prowl'; c.tx = rnd(m, W - m); } }
+        else {
+          c.sq += ((F.night ? 0.94 : 1) - c.sq) * k4; c.ang += (0 - c.ang) * k4;
+          if (F.streamTap && tNow - F.streamTap.t < 0.3) { c.tx = cl(F.streamTap.x - (F.streamTap.x > c.x ? 1 : -1) * c.dw * 0.42, m, W - m); c.state = 'tostream'; break; }
+          if (arWalk(c, c.tx, c.speed * 0.75, dt, t)) {
+            if (c.cool < 0) {
+              c.cool = rnd(10, 18); d = Math.random();
+              if (d < 0.3) { c.state = 'roar'; c.timer = 2; c.said = false; }
+              else if (d < 0.62) { c.tx = rnd(Math.max(m, W * 0.2), Math.min(W - m, W * 0.72)); c.state = 'tostream'; }
+              else if (d < 0.82 && !F.night) { c.state = 'nap'; c.timer = rnd(8, 12); c.zt = 0.5; }
+              else c.tx = rnd(m, W - m);
+            } else c.tx = rnd(m, W - m);
+          }
+        }
+        break;
+    }
+    c.face += (c.dir - c.face) * Math.min(1, dt * 5);
+    return true;
+  }
+  function forestTap(x, y) {
+    var i, f, l, v, best = null, d, fs = U * 0.07, n = 0, P = F.antPath, s;
+    for (i = 0; i < F.fruits.length; i++) {
+      f = F.fruits[i];
+      if (Math.hypot(x - f.x, y - (f.y + U * 0.03)) < U * 0.065) {
+        if (f.n > 0) {                                   // a fruit drops, and whoever is nearest comes for the rest
+          f.n--; f.regrow = 30; F.drops.push({ x: f.x + rnd(-6, 6), y: f.y + U * 0.04, vy: 0, gy: foFloor() - 2, st: 'fall' });
+          creatures.forEach(function (c) { if (c.place !== 'forest' || c.asleep || n) return; if ((c.sp === 'macaw' && c.state === 'fly' || c.sp === 'toucan' && (c.state === 'fly' || c.state === 'perch')) && f.n > 0) { c.fi = i; c.tx = f.x + (c.x > f.x ? 1 : -1) * c.dw * 0.2; c.ty = f.b.y - F.th * 0.5 - c.dh * 0.46; c.state = 'tofruit'; c.toss = 0; n++; } else if (c.sp === 'monkey' && c.state === 'swing' && c.br === f.b && f.n > 0) { c.fi = i; c.state = 'toeat'; n++; } });
+        } else foLeafBits(f.x, f.y, 3);
+        return 'fruit';
+      }
+    }
+    for (i = 0; i < F.flowers.length; i++) if (Math.hypot(x - F.flowers[i].x, y - F.flowers[i].y) < fs * 0.9) {
+      if (!F.night && !(F.rain > 0)) { if (F.hum.st === 'away' || F.hum.st === 'leave') { F.hum.x = F.hum.st === 'away' ? (x > W / 2 ? W + 30 : -30) : F.hum.x; F.hum.y = F.hum.st === 'away' ? H * 0.2 : F.hum.y; } F.hum.st = 'to'; F.hum.fi = i; F.hum.n = 1; }
+      else for (d = 0; d < 5; d++) fxBit(F, 5, F.flowers[i].x + rnd(-10, 10), F.flowers[i].y + rnd(-10, 10), 0, -6, 2.2, 1.4, '#FFF3B0');
+      return 'flower';
+    }
+    for (i = 0; i < F.shrooms.length; i++) { s = F.shrooms[i]; if (Math.hypot(x - s.x, y - s.y) < s.s * 1.3) { s.glow = 1.6; for (d = 0; d < 7; d++) fxBit(F, 4, s.x + rnd(-6, 6), s.y - s.s * 0.3, rnd(-16, 16), -rnd(10, 26), 2 + Math.random() * 2, 1.6, F.night ? 'rgba(170,255,190,.6)' : 'rgba(255,250,230,.6)').gr = 4; return 'mushroom'; } }
+    if (Math.hypot(x - F.brom.x, y - (F.brom.y - F.brom.s * 0.3)) < F.brom.s * 0.7) { fxRing(F, F.brom.x, F.brom.y - F.brom.s * 0.2, 0.3, 16); foDrops(F.brom.x, F.brom.y - F.brom.s * 0.3, 5); return 'bromeliad'; }
+    for (i = 0; i < F.leaves.length; i++) {
+      l = F.leaves[i];
+      if (Math.abs(x - l.x) < U * 0.1 && Math.abs(y - l.y) < U * 0.045) {    // the big leaf dips, and anything on it jumps
+        l.kv += 2.2; foDrops(l.x + l.dir * U * 0.06, l.y + 4, F.wet > 0.15 ? 7 : 2);
+        creatures.forEach(function (c) { if (c.place === 'forest' && c.sp === 'treefrog' && c.li === i && c.state === 'sit' && !c.asleep) c.startle = true; });
+        return 'leaf';
+      }
+    }
+    for (i = 0; i < F.vines.length; i++) { v = F.vines[i]; if (y < v.len + 8 && Math.abs(x - (v.x + Math.sin(v.th) * y)) < U * 0.04 && !v.rider) { v.tv += (x < v.x ? 1 : -1) * 1.5 + (v.tv > 0 ? 0.6 : -0.6); return 'vine'; } }
+    for (i = 0; i < P.length - 1; i++) { d = Math.abs(P[i][0] - P[i + 1][0]) < 2 ? (y > P[i][1] && y < P[i + 1][1] ? Math.abs(x - P[i][0]) : 99) : (x > Math.min(P[i][0], P[i + 1][0]) - 4 && x < Math.max(P[i][0], P[i + 1][0]) + 4 ? Math.abs(y - (P[i][1] + P[i + 1][1]) / 2) : 99); if (d < U * 0.035) { F.antScare = 3; return 'ants'; } }
+    if (y > F.streamY - H * 0.012) { foSplash(x); F.fish.push({ x: x, k: 0, dir: Math.random() < 0.5 ? -1 : 1 }); F.streamTap = { x: x, t: tNow }; return 'stream'; }
+    if (y > F.floorY) { foLeafBits(x, y - 6, 4, '#C98A3A'); return 'floor'; }
+    mote(x, y); return 'leaves';
+  }
+  function forLay(c) { if (c.sp) return c.lay; var k = c.kind; return AIR[k] ? (c.z < 0.42 ? 0 : 2) : TREE[k] ? 1 : k === 'float' ? 2 : k === 'run' ? 4 : 3; }
+  function forestDrawTrees(g, t) {                       // fruit on the branches, vines, and the ants on their trunk
+    var i, j, f, s = Math.max(5, U * 0.021), P = F.antPath, a, x, y, sc = F.antScare > 0 ? 1 : 0;
+    for (i = 0; i < F.fruits.length; i++) {
+      f = F.fruits[i];
+      for (j = 0; j < f.n; j++) { x = f.x + (j - 1) * s * 1.7; y = f.y + s * (1.3 + (j % 2) * 0.8); g.strokeStyle = nmix('#4E7A3A', F.nk); g.lineWidth = 2; g.beginPath(); g.moveTo(x, f.y - 2); g.lineTo(x, y); g.stroke(); g.fillStyle = nmix('#F0772F', F.nk); g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); g.fillStyle = nmix('#FBB66A', F.nk); g.beginPath(); g.arc(x - s * 0.3, y - s * 0.3, s * 0.32, 0, 7); g.fill(); }
+    }
+    for (i = 0; i < F.vines.length; i++) drawVine(g, F.vines[i], t);
+    for (i = 0; i < F.ants.length; i++) {                // leafcutter ants, each carrying its piece of leaf home
+      a = F.ants[i]; if (a.u > 0.74) continue; j = a.u / 0.74; x = P[0][0] + Math.sin(a.j + j * 30) * 1.5 + sc * Math.sin(t * 20 + a.j) * 7; y = P[0][1] + (P[1][1] - P[0][1]) * j;
+      g.fillStyle = nmix('#3B2416', F.nk); g.beginPath(); g.ellipse(x, y, 1.6, 2.8, 0, 0, 7); g.fill();
+      if (!a.up && !sc) { g.fillStyle = nmix('#6CC24A', F.nk); g.beginPath(); g.moveTo(x, y - 2); g.lineTo(x + 6, y - 6); g.lineTo(x + 1, y - 10); g.closePath(); g.fill(); }
+    }
+  }
+  function forestDrawGround(g, t) {                      // glowing mushrooms, fallen fruit, and the ants' way home
+    var i, s, f, P = F.antPath, a, j, x, y, sc = F.antScare > 0 ? 1 : 0, r = Math.max(5, U * 0.021);
+    for (i = 0; i < F.shrooms.length; i++) {
+      s = F.shrooms[i]; if (s.glow > 0) s.glow -= 0.016;
+      if (i > 2) { if (F.grow < 0.05) continue; g.save(); g.translate(s.x, s.y + s.s * 0.5); g.scale(F.grow, F.grow); mushroom2(g, s.s); g.restore(); }      // these two only come up after rain
+      a = Math.max(F.nk * (0.4 + 0.2 * Math.sin(t * 1.6 + i * 2)), Math.max(0, s.glow) * 0.6) * (i > 2 ? F.grow : 1);
+      if (a > 0.02) { g.globalAlpha = a; g.fillStyle = '#9CFFB4'; g.beginPath(); g.arc(s.x, s.y - s.s * 0.1, s.s * 1.15, 0, 7); g.fill(); g.globalAlpha = Math.min(1, a * 1.6); g.fillStyle = '#E4FFE8'; g.beginPath(); g.ellipse(s.x, s.y - s.s * 0.12, s.s * 0.4, s.s * 0.22, 0, Math.PI, 0); g.fill(); g.globalAlpha = 1; }
+    }
+    for (i = 0; i < F.drops.length; i++) { f = F.drops[i]; g.globalAlpha = f.st === 'lie' ? Math.min(1, f.life) : 1; g.fillStyle = nmix('#F0772F', F.nk); g.beginPath(); g.arc(f.x, f.y - r, r, 0, 7); g.fill(); g.fillStyle = nmix('#FBB66A', F.nk); g.beginPath(); g.arc(f.x - r * 0.3, f.y - r * 1.3, r * 0.32, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+    for (i = 0; i < F.ants.length; i++) {
+      a = F.ants[i]; if (a.u <= 0.74) continue; j = (a.u - 0.74) / 0.26; x = P[1][0] + (P[3][0] - P[1][0]) * j + sc * Math.sin(t * 20 + a.j) * 7; y = P[2][1] + Math.sin(a.j + j * 20) * 1.5;
+      g.fillStyle = nmix('#3B2416', F.nk); g.beginPath(); g.ellipse(x, y, 2.8, 1.6, 0, 0, 7); g.fill();
+      if (!a.up && !sc) { g.fillStyle = nmix('#6CC24A', F.nk); g.beginPath(); g.moveTo(x, y - 2); g.lineTo(x + 6, y - 6); g.lineTo(x + 1, y - 10); g.closePath(); g.fill(); }
+    }
+  }
+  function mushroom2(p, s) {
+    p.fillStyle = nmix('#F3EAD3', F.nk); p.beginPath(); p.roundRect(-s * 0.1, -s * 0.55, s * 0.2, s * 0.55, s * 0.06); p.fill();
+    p.fillStyle = nmix('#F6A24B', F.nk); p.beginPath(); p.ellipse(0, -s * 0.5, s * 0.42, s * 0.36, 0, Math.PI, 0); p.fill();
+  }
+  function forestDrawFront(g, dt, t) {
+    var i, c, h = F.hum, f, k = foRainK(), e, x, y, s = Math.max(8, U * 0.028), r = Math.max(3, U * 0.011);
+    if (h.st !== 'away') {                               // the hummingbird
+      g.save(); g.translate(h.x, h.y + Math.sin(t * 9) * 1.5); g.scale(h.dir || 1, 1);
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(-s * 0.1, -s * 0.3, s * 0.5, s * 0.22 * (0.5 + 0.5 * Math.abs(Math.sin(t * 50))), -0.5, 0, 7); g.fill();
+      g.fillStyle = '#2FA67A'; g.beginPath(); g.ellipse(0, 0, s * 0.45, s * 0.24, 0.25, 0, 7); g.fill(); g.fillStyle = '#E0527A'; g.beginPath(); g.arc(s * 0.26, -s * 0.02, s * 0.15, 0, 7); g.fill();
+      g.fillStyle = '#2FA67A'; g.beginPath(); g.arc(s * 0.36, -s * 0.16, s * 0.18, 0, 7); g.fill(); g.strokeStyle = '#22303A'; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(s * 0.5, -s * 0.16); g.lineTo(s * 1.0, -s * 0.1); g.stroke();
+      g.fillStyle = '#1F7A5A'; g.beginPath(); g.moveTo(-s * 0.35, s * 0.05); g.lineTo(-s * 0.85, s * 0.28); g.lineTo(-s * 0.4, s * 0.2); g.closePath(); g.fill(); g.restore();
+    }
+    for (i = 0; i < creatures.length; i++) {
+      c = creatures[i]; if (c.place !== 'forest' || !c.sp) continue;
+      if (c.sp === 'treefrog' && c.tongue > 0) { e = Math.sin(Math.min(1, c.tongue / 0.3) * Math.PI); g.strokeStyle = '#E0527A'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(c.x + c.dir * c.dw * 0.36, c.y); g.lineTo(c.x + c.dir * c.dw * 0.36 + (c.zx - c.x) * e, c.y + (c.zy - c.y) * e); g.stroke(); }
+      if (c.sp === 'viper' && c.tng > 0 && !c.asleep) { x = c.x + c.dir * c.dw * 0.5; y = c.y + c.dh * 0.02; e = Math.sin(c.tng / 0.45 * Math.PI) * c.dw * 0.07; g.strokeStyle = '#D0364F'; g.lineWidth = 1.8; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + c.dir * e, y); g.lineTo(x + c.dir * e * 1.4, y - 3); g.moveTo(x + c.dir * e, y); g.lineTo(x + c.dir * e * 1.4, y + 3); g.stroke(); }
+      if (c.sp === 'toucan' && c.toss > 0 && !c.asleep) { e = 1 - c.toss / 1.1; if (e > 0.12 && e < 0.9) { e = (e - 0.12) / 0.78; g.fillStyle = '#D0364F'; g.beginPath(); g.arc(c.x + c.dir * c.dw * 0.42, c.y - c.dh * 0.2 - Math.sin(e * Math.PI) * c.dh * 0.5, r, 0, 7); g.fill(); } }
+    }
+    for (i = 0; i < F.fish.length; i++) { f = F.fish[i]; e = f.k; arFish(g, f.x + f.dir * U * 0.09 * e, F.streamY - Math.sin(e * Math.PI) * H * 0.07, s, Math.atan2(-Math.cos(e * Math.PI), f.dir * 0.6)); }
+    if (F.nk > 0.02) for (i = 0; i < F.flies.length; i++) {      // fireflies
+      f = F.flies[i]; if (f.gone > 0) continue; e = Math.max(0, Math.sin(t * 2.2 * f.sp * 3 + f.ph)); if (e < 0.05) continue;
+      g.globalAlpha = F.nk * e * 0.35; g.fillStyle = '#E8FF7A'; g.beginPath(); g.arc(f.x, f.y, U * 0.018, 0, 7); g.fill(); g.globalAlpha = F.nk * e; g.fillStyle = '#FBFFCC'; g.beginPath(); g.arc(f.x, f.y, Math.max(1.6, U * 0.005), 0, 7); g.fill();
+    }
+    g.globalAlpha = 1;
+    if (k > 0) {                                         // the rain itself
+      g.fillStyle = 'rgba(20,40,70,' + 0.1 * k * (1 - F.nk) + ')'; g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(214,240,250,' + 0.55 * k + ')'; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath();
+      for (i = 0; i < 54; i++) { x = (i * 97.3 + t * 60) % (W + 60) - 30; y = (i * 53.7 + t * (760 + (i % 5) * 60)) % (H * 0.96); g.moveTo(x, y); g.lineTo(x - 4, y + 15); }
+      g.stroke();
+    }
+    fxDraw(F, dt, t);
+  }
 
   /* ---------------- the savannah ---------------- */
   var LANE_S = [0.72, 0.86, 1, 1];                    // far plain, middle plain, near grass, the bare earth at the very front
@@ -1652,7 +3060,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     M.flowers = [[0.12, '#F26D7D'], [0.235, '#F7C948'], [0.4, '#B88AE0'], [0.495, '#F59A4C'], [0.67, '#F26D7D'], [0.79, '#F7C948']].map(function (q) { return { x: W * q[0], y: H * 0.705, col: q[1] }; });
     M.trees = [{ x: W * 0.705, h: base * 2.25, by: H * 0.64 }, { x: W * 0.9, h: base * 1.9, by: H * 0.63 }, { x: W * 0.6, h: base * 1.4, by: H * 0.615 }];
     M.bush = { x: W * 0.765, y: H * 0.69 };
-    M.pack = { x: W * 0.205, y: H * 0.69 };
+    M.pack = { x: M.bush.x - base * 0.08, y: M.bush.y - base * 0.17 };                     // the jay's larder is the berry bush
     M.den = { x: W * 0.845, y: H * 0.585, rx: base * 0.4, ry: base * 0.33 };
     M.snag = { x: W * 0.962, top: H * 0.27, by: H * 0.66 };
     M.slide = { x0: W * 0.235, y0: H * 0.765, x1: W * 0.375, y1: H * 0.885 };
@@ -1702,8 +3110,6 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       var B = M.bush, bw = base * 0.7, bh = base * 0.42;                                                                              // berry bush
       if (wn) { g.strokeStyle = '#7A5A3C'; g.lineWidth = 2.5; for (i = 0; i < 7; i++) { g.beginPath(); g.moveTo(B.x + (i - 3) * bw * 0.05, B.y + 4); g.lineTo(B.x + (i - 3) * bw * 0.15, B.y - bh * (0.5 + r() * 0.4)); g.stroke(); } }
       else { piece(g, B.x - bw / 2, B.y - bh, bw, bh + 4, function (p) { p.fillStyle = '#3F8046'; [[0.3, 0.6, 0.3, 0.4], [0.55, 0.45, 0.32, 0.45], [0.76, 0.64, 0.24, 0.36]].forEach(function (e) { p.beginPath(); p.ellipse(bw * e[0], bh * e[1], bw * e[2], bh * e[3], 0, 0, 7); p.fill(); }); p.fillStyle = '#6E3FA0'; for (var q = 0; q < 9; q++) { p.beginPath(); p.arc(bw * (0.2 + r() * 0.6), bh * (0.3 + r() * 0.5), Math.max(2, base * 0.022), 0, 7); p.fill(); } }); }
-      var P = M.pack, pw = base * 0.3, ph = base * 0.36;                                                                              // somebody's backpack
-      piece(g, P.x - pw / 2, P.y - ph, pw, ph, function (p) { p.fillStyle = '#D9534A'; p.beginPath(); p.roundRect(0, ph * 0.14, pw, ph * 0.86, pw * 0.22); p.fill(); p.fillStyle = '#B8403A'; p.beginPath(); p.roundRect(pw * 0.14, ph * 0.5, pw * 0.72, ph * 0.36, pw * 0.1); p.fill(); p.fillStyle = '#F6C453'; p.fillRect(pw * 0.42, 0, pw * 0.16, ph * 0.2); if (wn) { p.fillStyle = '#F4F9FC'; p.beginPath(); p.roundRect(pw * 0.04, ph * 0.1, pw * 0.92, ph * 0.12, 4); p.fill(); } });
       var SL = M.slide; g.save(); shade(g); g.fillStyle = wn ? '#F7FBFD' : '#8E6B45'; g.beginPath(); g.moveTo(SL.x0 - base * 0.3, SL.y0 + 2); g.lineTo(SL.x0 + base * 0.1, SL.y0 - base * 0.02); g.lineTo(SL.x1 + base * 0.16, SL.y1); g.lineTo(SL.x1 - base * 0.5, SL.y1 + base * 0.12); g.lineTo(SL.x0 - base * 0.4, SL.y1 + base * 0.12); g.closePath(); g.fill(); g.restore();   // the otter slide
       g.save(); shade(g, true); g.fillStyle = wn ? '#CFE5EE' : '#3FB6C4'; wavy(g, M.shoreY, H * 0.005, r); g.fill(); g.restore();                 // the lake
       g.fillStyle = wn ? '#BEDAE6' : '#34A5B6'; wavy(g, H * 0.9, H * 0.006, r); g.fill();
@@ -1896,7 +3302,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
         else if (c.state === 'eat') { c.flapF += (-0.78 - c.flapF) * Math.min(1, dt * 8); c.ang = c.fish ? c.dir * Math.max(0, Math.sin(t * 6)) * 0.2 : 0; if (c.timer < 2) c.fish = false; if (c.timer < 0) { c.state = 'cruise'; hoverPick(c); } }
         else { c.ang = 0; if (flyTo(c.hx, c.hy, 0.2)) { c.state = 'hover'; c.timer = 2 + Math.random() * 1.5; } }
         break;
-      case 'jay':                                       // a Canada jay, the camp robber: into the backpack, off with a snack, and a ride on the elk
+      case 'jay':                                       // a Canada jay, the camp robber: into the berry bush, off with a snack, and a ride on the elk
         var sp2 = c.spot, jx, jy;
         if (c.ride) { if (c.ride.asleep || creatures.indexOf(c.ride) < 0 || c.ride.place !== c.place) { c.ride = null; jayPick(c); sp2 = c.spot; } }
         if (c.ride) { var hd = tipRot(c.ride, 0.74, 0.02); jx = hd.x; jy = hd.y - c.dh * 0.4; } else { jx = sp2.x; jy = sp2.y - c.dh * 0.44; }
@@ -3548,6 +4954,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       rebase(c);
       if (k === 'crawl' || k !== 'jelly' || c.y === undefined) c.y = c.baseY;
       if (k !== 'crawl' && c.y > c.bot) c.y = c.bot;
+      if (c.sp) reefStart(c);
       return;
     }
     if (c.place === 'desert') { rebase(c); dsStart(c, false); return; }
@@ -3569,6 +4976,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       return;
     }
     if (c.place === 'arctic') {
+      if (c.sp) { arcticStart(c); return; }
       rebase(c); c.y = c.baseY; c.lift = 0; c.wagF = 1; c.ang = 0;
       if (k === 'flyperch') { perchOn(c); c.state = 'fly'; }
       else if (k === 'hop') { c.state = 'sit'; c.timer = Math.random() * 1.5; }
@@ -3576,6 +4984,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       else if (k === 'haul' || k === 'surface') { c.state = 'deep'; c.timer = 3 + Math.random() * 9; }
       return;
     }
+    if (c.sp) { forestStart(c); return; }
     if (TREE[k] && k !== 'leap') {
       var fit = F.branches.filter(function (b) { return b.x1 - b.x0 > c.dw * 1.25; });
       c.br = pick(fit.length ? fit : F.branches, c.fy);
@@ -3598,7 +5007,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
         var r = rng(rec.id | 0), sh = SHEETS[rec.sheet] || {};
         var c = { rec: rec, img: img, shadow: makeShadow(img), kind: kindFor(rec.place || 'reef', rec.kind), place: rec.place || 'reef', facing: rec.facing || 1, z: 0.15 + r() * 0.85, fx: 0.12 + r() * 0.76, fy: r(),
           dir: r() < 0.5 ? -1 : 1, ph: r() * 6.28, speed: 0.035 + r() * 0.03, pop: 0, tag: 0, pause: 0, size: sh.size || 1, flapF: 1, ang: 0, air: 0, state: null };
-        c.wag = sh.wag || 1; c.speed *= sh.speed || 1;
+        c.wag = sh.wag || 1; c.speed *= sh.speed || 1; c.sp = spOf(rec); if (RZ[c.sp]) c.z = RZ[c.sp];
         c.anim = c.kind === 'swim' || c.kind === 'surface' || c.kind === 'haul' || c.kind === 'trout' || c.kind === 'salmon' || c.kind === 'sturgeon' ? (sh.wave === 'body' ? 'body' : 'tail') : c.kind === 'jelly' ? 'rows' : c.kind === 'slither' || c.kind === 'sidewind' ? 'creep' : 'none';
         if (sh.flap !== undefined && sh.bbox) { var pad = G.outline / 2 + 1.2; c.flapFrac = (sh.flap - (sh.bbox[1] - pad)) / (sh.bbox[3] - sh.bbox[1] + 2 * pad); c.anim = 'flap'; }
         if (sh.bbox) {                                // marks on the sheet that special movements hang on: a hinge, a dangling part, a wheel, a spout
@@ -3611,6 +5020,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
         if (c.place === 'yard') { c.wakeAt = sh.wake || (rec.night ? 'night' : 'day'); c.likes = sh.likes; c.quick = !!sh.quick; }
         if (c.place === 'desert') c.wakeAt = DBOTH[c.kind] ? 'both' : sh.wake || (rec.night ? 'night' : 'day');
         if (c.place === 'farm') c.wakeAt = c.kind === 'cat' ? 'both' : sh.wake || (rec.night ? 'night' : 'day');
+        if (c.place === 'forest') c.wakeAt = c.sp ? (JNIGHT[c.sp] ? 'night' : JDAY[c.sp] ? 'day' : 'both') : rec.night ? 'night' : 'day';
         if (c.place === 'savannah') c.lane = LANE_OF[c.kind] !== undefined ? LANE_OF[c.kind] : c.kind === 'walk' ? (c.fy < 0.5 ? 1 : 2) : -1;
         if (c.kind === 'crawl') c.z = 0.95;
         if (c.kind === 'flutter' || c.kind === 'flyperch') c.z = 0.9;
@@ -3651,6 +5061,9 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     if (c.place === 'desert' && desertUpdate(c, dt, t, m)) return;
     if (c.place === 'farm' && farmUpdate(c, dt, t, m)) return;
     if (c.place === 'river' && riverUpdate(c, dt, t, m)) return;
+    if (c.place === 'reef' && reefUpdate(c, dt, t, m)) return;
+    if (c.place === 'arctic' && arcticUpdate(c, dt, t, m)) return;
+    if (c.place === 'forest' && forestUpdate(c, dt, t, m)) return;
     switch (k) {
       case 'swim':
         c.x += c.dir * c.speed * W * dt; turnAtEdges(c, m);
@@ -4011,11 +5424,12 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   }
 
   function drawCreature(g, c, t) {
-    if (c.gone && (c.place === 'mount' || c.place === 'desert' || c.place === 'farm' || c.place === 'river')) return;          // away for the winter, or tucked out of sight
-    var sx = 1, sy = 1, rot = 0, k = c.kind, wob = c.pop > 0 ? Math.sin(c.pop * 18) * 0.18 * c.pop : 0, top = k === 'hang' || k === 'swing';
-    if (k === 'jelly') { sx = 1 - 0.08 * (c.pulse || 0); sy = 1 + 0.06 * (c.pulse || 0); rot = Math.sin(t * 0.3 + c.ph) * 0.05; }
+    if (c.gone && (c.sp || c.place === 'mount' || c.place === 'desert' || c.place === 'farm' || c.place === 'river')) return;          // away for the winter, or tucked out of sight
+    var sx = 1, sy = 1, rot = 0, k = c.kind, wob = c.pop > 0 ? Math.sin(c.pop * 18) * 0.18 * c.pop : 0, top = !c.sp && (k === 'hang' || k === 'swing');
+    if (c.sp) { sx = c.noflip ? 1 : c.face * c.facing; if (Math.abs(sx) < 0.08) sx = sx < 0 ? -0.08 : 0.08; rot = c.ang || 0; sy = (c.sq || 1) * (c.sc || 1); sx *= (c.sqx || 1) * (c.sc || 1); }
+    else if (k === 'jelly') { sx = 1 - 0.08 * (c.pulse || 0); sy = 1 + 0.06 * (c.pulse || 0); rot = Math.sin(t * 0.3 + c.ph) * 0.05; }
     else if (k === 'float') rot = Math.sin(t * 0.6 + c.ph) * 0.07;
-    else if (k === 'flutter') { sx = 0.22 + 0.78 * Math.abs(Math.cos(t * 10 + c.ph)); rot = c.ang; }
+    else if (k === 'flutter') { sx = c.still ? 0.2 : 0.22 + 0.78 * Math.abs(Math.cos(t * 10 + c.ph)); rot = c.ang; }
     else if (k === 'hang') rot = c.ang;
     else {
       sx = c.face * c.facing; if (Math.abs(sx) < 0.08) sx = sx < 0 ? -0.08 : 0.08;
@@ -4035,7 +5449,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     if (c.place === 'farm' && c.fade < 1) g.globalAlpha = Math.max(0, c.fade);
     if (top) { g.translate(c.x, c.yTop + (c.enterDy || 0)); g.rotate(rot + wob); g.scale(sx * grow, sy * grow); g.translate(0, c.dh / 2); }
     else {
-      if (c.place === 'mount' || c.place === 'desert' || c.place === 'farm' || c.place === 'river') {
+      if (c.sp || c.place === 'mount' || c.place === 'desert' || c.place === 'farm' || c.place === 'river') {
         if (c.clipE) { g.beginPath(); g.ellipse(c.clipE.x, c.clipE.y, c.clipE.rx, c.clipE.ry, 0, 0, 7); g.clip(); }
         else if (c.clipY !== null && c.clipY !== undefined) { g.beginPath(); g.rect(0, -H, W, H + c.clipY); g.clip(); }
       }
@@ -4047,7 +5461,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       }
       if (k === 'wallow' || k === 'sentry') { g.beginPath(); g.rect(0, -H, W, H + (k === 'wallow' ? S.waterY : c.hole ? c.hole.y : 0)); g.clip(); }   // hidden below the water, or down the burrow
       g.translate(c.x, c.y + (c.enterDy || 0) + (c.sq && c.sq !== 1 ? c.dh * 0.5 * (1 - c.sq) : 0));
-      if ((c.place === 'mount' || c.place === 'desert' || c.place === 'farm' || c.place === 'river') && c.pvx !== undefined) { var ppx = (sx < 0 ? -1 : 1) * (c.pvx - 0.5) * c.dw, ppy = (c.pvy - 0.5) * c.dh; g.translate(ppx, ppy); g.rotate(rot + wob); g.translate(-ppx, -ppy); }   // rears up on its hind feet
+      if ((c.sp || c.place === 'mount' || c.place === 'desert' || c.place === 'farm' || c.place === 'river') && c.pvx !== undefined) { var ppx = (sx < 0 ? -1 : 1) * (c.pvx - 0.5) * c.dw, ppy = (c.pvy - 0.5) * c.dh; g.translate(ppx, ppy); g.rotate(rot + wob); g.translate(-ppx, -ppy); }   // rears up on its hind feet
       else g.rotate(rot + wob);
       g.scale(sx * grow, sy * grow);
     }
@@ -4091,15 +5505,19 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     if (here === 'desert') desertTick(dt);
     if (here === 'farm') { farmTick(dt); fmMouse(dt); }
     if (here === 'river') riverTick(dt);
+    if (here === 'reef') reefTick(dt);
+    if (here === 'arctic') arcticTick(dt);
+    if (here === 'forest') forestTick(dt);
     for (i = 0; i < creatures.length; i++) if (creatures[i].place === here) update(creatures[i], dt, t);
     if (here === 'reef') {
-      blit(R.layers.bg); blit(R.layers.far);
+      blit(R.layers.bg); blit(R.layers.far); reefDrawBack(ctx, lowPower ? 0 : t);
       for (i = 0; i < R.kelpBack.length; i++) drawKelp(ctx, R.kelpBack[i], t);
+      schoolDraw(R.school, t, Math.max(9, U * 0.03), '#E6F4F5', '#7FB4C2');
       each(t, function (c) { return c.z < 0.42; });
-      blit(R.layers.mid);
+      blit(R.layers.mid); reefDrawWorms(ctx);
       each(t, function (c) { return c.z >= 0.42 && c.z < 0.72; });
       for (i = 0; i < R.kelpFront.length; i++) drawKelp(ctx, R.kelpFront[i], t);
-      blit(R.layers.front);
+      blit(R.layers.front); reefDrawFloor(ctx, t);
       each(t, function (c) { return c.z >= 0.72; });
       if (R.bubbles.length < 9 && Math.random() < dt * 0.7) R.bubbles.push({ x: Math.random() * W, y: H + 10, r: 3 + Math.random() * 6, v: 18 + Math.random() * 22, w: Math.random() * 6 });
       ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.5;
@@ -4107,20 +5525,29 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
         b = R.bubbles[i];
         if (b.down) { b.y += b.v * 2 * dt; b.life -= dt; if (b.life < 0.9) b.down = false; } else b.y -= b.v * dt;
         b.x += Math.sin(t * 1.3 + b.w) * 8 * dt;
-        if (b.y < -12) { R.bubbles.splice(i, 1); continue; }
+        if (b.y < R.sy) { R.bubbles.splice(i, 1); continue; }
         ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill(); ctx.stroke();
       }
+      reefDrawFront(ctx, dt, t);
     } else if (here === 'arctic') {
-      blit(A.layers.bg); drawAurora(ctx, lowPower ? 0 : t);
-      each(t, function (c) { return c.kind === 'fly' && c.z < 0.42; });
-      blit(A.layers.ice);
-      each(t, function (c) { return c.kind === 'flyperch' && c.state === 'perch'; });
-      each(t, function (c) { return c.kind === 'walk' || c.kind === 'hop'; });
-      each(t, function (c) { return c.kind === 'fly' && c.z >= 0.42 || c.kind === 'flyperch' && c.state !== 'perch'; });
-      blit(A.layers.water);
-      each(t, function (c) { return c.kind === 'swim' || c.kind === 'surface' || c.kind === 'haul' && c.state === 'deep'; });
-      ctx.save(); ctx.shadowColor = 'rgba(6,38,56,.5)'; ctx.shadowBlur = 7 * DPR; ctx.shadowOffsetY = 3 * DPR; ctx.drawImage(A.floe.img, A.floe.x, floeTop(t), A.floe.w, A.floe.h); ctx.restore();
-      each(t, function (c) { return c.kind === 'haul' && c.state !== 'deep' || c.kind === 'dive'; });
+      A.nk += ((A.night ? 1 : 0) - A.nk) * Math.min(1, dt * 1.6); if (Math.abs((A.night ? 1 : 0) - A.nk) < 0.004) A.nk = A.night ? 1 : 0;
+      if (A.nk < 1) blit(A.layers.bgD);
+      if (A.nk > 0) { ctx.globalAlpha = A.nk; blit(A.layers.bgN); ctx.globalAlpha = 1; }
+      arcticDrawSky(ctx, t);
+      each(t, function (c) { return arLay(c) === 0; });
+      if (A.nk < 1) blit(A.layers.fore);
+      if (A.nk > 0) { ctx.globalAlpha = A.nk; blit(A.layers.foreN); ctx.globalAlpha = 1; }
+      arcticDrawIce(ctx, t);
+      each(t, function (c) { return arLay(c) === 1; });
+      each(t, function (c) { return arLay(c) === 2; });
+      schoolDraw(A.school, t, Math.max(8, U * 0.026), '#D5E8F0', '#6F93A8'); arcticDrawWater(ctx, t);
+      each(t, function (c) { return arLay(c) === 3; });
+      ctx.save(); ctx.shadowColor = 'rgba(6,38,56,.5)'; ctx.shadowBlur = 7 * DPR; ctx.shadowOffsetY = 3 * DPR; ctx.translate(A.floe.x + A.floe.w / 2, floeTop(t) + A.floe.h * 0.3); ctx.rotate(A.ft);
+      if (A.nk < 1) ctx.drawImage(A.floe.img, -A.floe.w / 2, -A.floe.h * 0.3, A.floe.w, A.floe.h);
+      if (A.nk > 0) { ctx.globalAlpha = A.nk; ctx.drawImage(A.floe.imgN, -A.floe.w / 2, -A.floe.h * 0.3, A.floe.w, A.floe.h); }
+      ctx.restore();
+      each(t, function (c) { return arLay(c) === 4; });
+      arcticDrawFront(ctx, dt, t);
       ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath();
       for (i = -10; i <= W + 10; i += 14) ctx.lineTo(i, A.waterY + Math.sin(i * 0.035 + t * 1.1) * 1.6);
       ctx.stroke();
@@ -4137,13 +5564,14 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
         ctx.globalAlpha = Math.min(0.9, b.life * 1.6); ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill();
       }
       ctx.globalAlpha = 0.9;
-      if (A.flakes.length < 16 && Math.random() < dt * 1.3) flake(Math.random() * W, -6);
+      if (A.flakes.length < (A.flurry > 0 ? 60 : 16) && Math.random() < dt * (A.flurry > 0 ? 14 : 1.3)) flake(Math.random() * W, -6);
       for (i = A.flakes.length - 1; i >= 0; i--) {
         b = A.flakes[i]; b.y += b.v * dt; b.x += Math.sin(t * 0.9 + b.ph) * 12 * dt;
         if (b.y > A.iceY + H * 0.01) { A.flakes.splice(i, 1); continue; }
         ctx.beginPath(); ctx.arc(b.x, b.y, b.s, 0, 7); ctx.fill();
       }
       ctx.globalAlpha = 1;
+      fxDraw(A, dt, t);
     } else if (here === 'river') {
       RV.ak += ((RV.autumn ? 1 : 0) - RV.ak) * Math.min(1, dt * 1.6); if (Math.abs((RV.autumn ? 1 : 0) - RV.ak) < 0.004) RV.ak = RV.autumn ? 1 : 0;
       if (RV.ak < 1) blit(RV.layers.summer);
@@ -4355,7 +5783,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
         b = creatures[i]; if (b.place !== here || b.gone || b.asleep) continue;
         var tp;
         if (b.kind === 'pika' && b.carry) { tp = tipRot(b, 0.98, 0.55); ctx.strokeStyle = '#4C8B43'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(tp.x, tp.y); ctx.lineTo(tp.x + b.dir * 9, tp.y - 7); ctx.moveTo(tp.x, tp.y); ctx.lineTo(tp.x + b.dir * 11, tp.y - 1); ctx.stroke(); ctx.fillStyle = '#F26D7D'; ctx.beginPath(); ctx.arc(tp.x + b.dir * 10, tp.y - 8, 3.4, 0, 7); ctx.fill(); ctx.fillStyle = '#F7C948'; ctx.beginPath(); ctx.arc(tp.x + b.dir * 12, tp.y - 1, 3, 0, 7); ctx.fill(); }
-        else if (b.kind === 'jay' && b.crumb) { tp = b.spout ? tipRot(b, b.spout[0], b.spout[1]) : tipRot(b, 0.97, 0.5); ctx.fillStyle = '#E9A23B'; ctx.beginPath(); ctx.arc(tp.x + b.dir * 2, tp.y, Math.max(3, b.dw * 0.06), 0, 7); ctx.fill(); }
+        else if (b.kind === 'jay' && b.crumb) { tp = b.spout ? tipRot(b, b.spout[0], b.spout[1]) : tipRot(b, 0.97, 0.5); ctx.fillStyle = M.winter ? '#B9814A' : '#6E3FA0'; ctx.beginPath(); ctx.arc(tp.x + b.dir * 2, tp.y, Math.max(3, b.dw * 0.06), 0, 7); ctx.fill(); }
         else if (b.kind === 'osprey' && b.fish) { tp = b.spout ? tipRot(b, b.spout[0], b.spout[1]) : { x: b.x, y: b.y + b.dh * 0.4 }; var fl = b.dw * 0.2; ctx.save(); ctx.translate(tp.x, tp.y + fl * 0.3); ctx.rotate(Math.sin(t * 14) * 0.12); ctx.fillStyle = '#B9C9D8'; ctx.beginPath(); ctx.ellipse(0, 0, fl, fl * 0.34, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(-b.dir * fl * 0.8, 0); ctx.lineTo(-b.dir * fl * 1.5, -fl * 0.4); ctx.lineTo(-b.dir * fl * 1.5, fl * 0.4); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#1B2430'; ctx.beginPath(); ctx.arc(b.dir * fl * 0.6, -fl * 0.06, 1.6, 0, 7); ctx.fill(); ctx.restore(); }
         else if (b.kind === 'beaver' && b.carry) { tp = tipRot(b, 0.97, 0.48); ctx.strokeStyle = '#8A6A45'; ctx.lineWidth = Math.max(3, b.dw * 0.05); ctx.beginPath(); ctx.moveTo(tp.x - b.dir * b.dw * 0.1, tp.y); ctx.lineTo(tp.x + b.dir * b.dw * 0.4, tp.y - 2); ctx.stroke(); }
         else if (b.kind === 'moose' && b.state === 'chew') { tp = tipRot(b, 0.95, 0.44); ctx.strokeStyle = '#4E9A4A'; ctx.lineWidth = 2.5; for (j = -1; j <= 1; j++) { ctx.beginPath(); ctx.moveTo(tp.x + j * 4, tp.y); ctx.quadraticCurveTo(tp.x + j * 6 + Math.sin(t * 5 + j) * 3, tp.y + b.dh * 0.07, tp.x + j * 5, tp.y + b.dh * (0.12 + 0.02 * j)); ctx.stroke(); } }
@@ -4481,15 +5909,19 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       }
       ctx.restore(); ctx.globalAlpha = 1;
     } else {
-      blit(F.layers.bg); blit(F.layers.far);
-      each(t, function (c) { return AIR[c.kind] && c.z < 0.42; });
-      blit(F.layers.mid);
-      for (i = 0; i < F.vines.length; i++) drawVine(ctx, F.vines[i], t);
-      each(t, function (c) { return TREE[c.kind]; });
-      each(t, function (c) { return AIR[c.kind] && c.z >= 0.42 || c.kind === 'float'; });
-      blit(F.layers.floor);
-      each(t, function (c) { return GROUND[c.kind]; });
-      blit(F.layers.stream);
+      F.nk += ((F.night ? 1 : 0) - F.nk) * Math.min(1, dt * 1.6); if (Math.abs((F.night ? 1 : 0) - F.nk) < 0.004) F.nk = F.night ? 1 : 0;
+      if (F.nk < 1) blit(F.layers.back);
+      if (F.nk > 0) { ctx.globalAlpha = F.nk; blit(F.layers.backN); ctx.globalAlpha = 1; }
+      each(t, function (c) { return forLay(c) === 0; });
+      if (F.nk < 1) blit(F.layers.mid);
+      if (F.nk > 0) { ctx.globalAlpha = F.nk; blit(F.layers.midN); ctx.globalAlpha = 1; }
+      forestDrawTrees(ctx, t);
+      each(t, function (c) { return forLay(c) === 1; });
+      each(t, function (c) { return forLay(c) === 2; });
+      if (F.nk < 1) blit(F.layers.ground);
+      if (F.nk > 0) { ctx.globalAlpha = F.nk; blit(F.layers.groundN); ctx.globalAlpha = 1; }
+      forestDrawGround(ctx, t);
+      each(t, function (c) { return forLay(c) === 3; });
       ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2;
       for (i = F.splashes.length - 1; i >= 0; i--) {
         b = F.splashes[i]; b.life -= dt; b.r += 26 * dt;
@@ -4497,22 +5929,23 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
         ctx.globalAlpha = Math.min(1, b.life * 2); ctx.beginPath(); ctx.ellipse(b.x, b.y, b.r, b.r * 0.35, 0, 0, 7); ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      each(t, function (c) { return c.kind === 'run'; });
+      each(t, function (c) { return forLay(c) === 4; });
       if (F.motes.length < 6 && Math.random() < dt * 0.35) mote(Math.random() * W, -10);
       for (i = F.motes.length - 1; i >= 0; i--) {
         b = F.motes[i]; b.y += b.v * dt; b.x += Math.sin(t * 1.1 + b.ph) * 22 * dt;
         if (b.y > F.floorY + H * 0.04) { F.motes.splice(i, 1); continue; }
-        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.sin(t * 1.4 + b.ph) * 0.9); ctx.fillStyle = b.col;
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.sin(t * 1.4 + b.ph) * 0.9); ctx.fillStyle = nmix(b.col, F.nk);
         ctx.beginPath(); ctx.ellipse(0, 0, b.s, b.s * 0.45, 0, 0, 7); ctx.fill(); ctx.restore();
       }
+      forestDrawFront(ctx, dt, t);
     }
     for (i = 0; i < creatures.length; i++) if (creatures[i].place === here && creatures[i].tag > 0) drawTag(ctx, creatures[i]);
   }
 
   /* In the barnyard there are things to tap behind and between the animals, so an animal only answers a tap on its body. */
   function hitCreature(c, x, y) {
-    if (c.place !== 'farm' && c.place !== 'river') return Math.abs(x - c.x) < c.dw * 0.5 && Math.abs(y - c.y) < c.dh * 0.5;
-    return !c.gone && !(c.fade < 0.5) && Math.pow((x - c.x) / (c.dw * 0.36), 2) + Math.pow((y - c.y) / (c.dh * 0.4), 2) < 1;
+    if (c.place !== 'farm' && c.place !== 'river' && c.place !== 'reef' && c.place !== 'forest' && c.place !== 'arctic') return Math.abs(x - c.x) < c.dw * 0.5 && Math.abs(y - c.y) < c.dh * 0.5;
+    var k = c.sc || 1; return !c.gone && !(c.fade < 0.5) && Math.pow((x - c.x) / (c.dw * 0.36 * k), 2) + Math.pow((y - c.y) / (c.dh * 0.4 * k), 2) < 1;
   }
   cv.addEventListener('pointerdown', function (ev) {
     if (here === 'yard' && Math.hypot(ev.clientX - Y.sun.x, ev.clientY - Y.sun.y) < Y.sun.r * 1.7) { setNight(!Y.night); return; }   // tap the sun or the moon
@@ -4521,20 +5954,22 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     if (here === 'farm' && Math.hypot(ev.clientX - FM.sun.x, ev.clientY - FM.sun.y) < FM.sun.r * 1.7) { setFNight(!FM.night); return; }
     if (here === 'farm' && farmTapSmall(ev.clientX, ev.clientY)) return;
     if (here === 'river' && Math.hypot(ev.clientX - RV.sun.x, ev.clientY - RV.sun.y) < RV.sun.r * 1.7) { setAutumn(!RV.autumn); return; }
+    if (here === 'arctic' && Math.hypot(ev.clientX - A.sun.x, ev.clientY - A.sun.y) < A.sun.r * 1.7) { setANight(!A.night); return; }
+    if (here === 'forest' && Math.hypot(ev.clientX - F.sun.x, ev.clientY - F.sun.y) < F.sun.r * 1.7) { setJNight(!F.night); return; }
     if (here === 'desert' && Math.abs(ev.clientX - DS.cloud.x) < DS.cloud.w * 0.6 && Math.abs(ev.clientY - DS.cloud.y) < DS.cloud.h * 0.75) { dsRain(); return; }   // tap the cloud to bring the rain
     for (var i = creatures.length - 1; i >= 0; i--) {
       var c = creatures[i];
       if (c.place === here && hitCreature(c, ev.clientX, ev.clientY)) {
-        c.pop = 1; c.tag = 2.8; if (c.kind === 'scorpion' && c.place === 'desert') c.glow = 5; burst(c.x, c.y - c.dh * 0.3, 5); R.bubbles.forEach(function (b) { b.down = false; }); return;
+        c.pop = 1; c.tag = 2.8; if (c.kind === 'scorpion' && c.place === 'desert') c.glow = 5; if (c.sp && c.place === 'reef') reefPoke(c); if (c.sp && c.place === 'arctic') arcticPoke(c); if (c.sp && c.place === 'forest') forestPoke(c); burst(c.x, c.y - c.dh * 0.3, 5); R.bubbles.forEach(function (b) { b.down = false; }); return;
       }
     }
-    if (here === 'reef') R.bubbles.push({ x: ev.clientX, y: ev.clientY, r: 5 + Math.random() * 5, v: 30, w: Math.random() * 6 });
-    else if (here === 'arctic') { if (ev.clientY > A.waterY) ripple(ev.clientX); else for (var k = 0; k < 4; k++) flake(ev.clientX + (Math.random() - 0.5) * 40, ev.clientY + (Math.random() - 0.5) * 30); }
+    if (here === 'reef') reefTap(ev.clientX, ev.clientY);
+    else if (here === 'arctic') arcticTap(ev.clientX, ev.clientY);
     else if (here === 'savannah') { if (Math.pow((ev.clientX - S.pond.cx) / S.pond.rx, 2) + Math.pow((ev.clientY - S.pond.cy) / S.pond.ry, 2) < 1) S.rip.push({ x: ev.clientX, r: 4, life: 1 }); else if (ev.clientY > S.horizonY) dust(ev.clientX, ev.clientY, 4); }
     else if (here === 'desert') { if (ev.clientY > dsTop(ev.clientX) + 6) dsStamp('poke', ev.clientX, ev.clientY, 0, 1, 5, 0); }
     else if (here === 'farm') farmTap(ev.clientX, ev.clientY);
     else if (here === 'river') riverTap(ev.clientX, ev.clientY);
-    else mote(ev.clientX, ev.clientY);
+    else forestTap(ev.clientX, ev.clientY);
   });
 
   function recsIn(p) { return records.filter(function (r) { return (r.place || 'reef') === p; }); }
@@ -4563,17 +5998,18 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     $('brand').textContent = PLACES[here].brand; $('go').textContent = 'To the ' + PLACES[nextPlace()].word;
     $('camclose').textContent = $('gclose').textContent = 'Back to the ' + PLACES[here].word;
     $('who').hidden = n === 0;
-    $('daynight').hidden = here !== 'yard' && here !== 'mount' && here !== 'desert' && here !== 'farm' && here !== 'river'; $('daynight').textContent = here === 'river' ? (RV.autumn ? 'Make it summer' : 'Make it autumn') : here === 'mount' ? (M.winter ? 'Make it summer' : 'Make it winter') : (here === 'desert' ? DS.night : here === 'farm' ? FM.night : Y.night) ? 'Make it day' : 'Make it night';
-    $('rain').hidden = here !== 'desert'; if (here === 'desert') $('rain').style.left = ($('daynight').offsetLeft + $('daynight').offsetWidth + 10) + 'px';
+    $('daynight').hidden = here !== 'yard' && here !== 'mount' && here !== 'desert' && here !== 'farm' && here !== 'river' && here !== 'arctic' && here !== 'forest'; $('daynight').textContent = here === 'river' ? (RV.autumn ? 'Make it summer' : 'Make it autumn') : here === 'mount' ? (M.winter ? 'Make it summer' : 'Make it winter') : (here === 'desert' ? DS.night : here === 'farm' ? FM.night : here === 'arctic' ? A.night : here === 'forest' ? F.night : Y.night) ? 'Make it day' : 'Make it night';
+    $('rain').hidden = here !== 'desert' && here !== 'forest'; if (here === 'desert' || here === 'forest') $('rain').style.left = ($('daynight').offsetLeft + $('daynight').offsetWidth + 10) + 'px';
   }
-  $('daynight').addEventListener('click', function () { if (here === 'mount') setWinter(!M.winter); else if (here === 'desert') setDNight(!DS.night); else if (here === 'farm') setFNight(!FM.night); else if (here === 'river') setAutumn(!RV.autumn); else setNight(!Y.night); });
-  $('rain').addEventListener('click', function () { dsRain(); });
+  $('daynight').addEventListener('click', function () { if (here === 'mount') setWinter(!M.winter); else if (here === 'desert') setDNight(!DS.night); else if (here === 'farm') setFNight(!FM.night); else if (here === 'river') setAutumn(!RV.autumn); else if (here === 'arctic') setANight(!A.night); else if (here === 'forest') setJNight(!F.night); else setNight(!Y.night); });
+  $('rain').addEventListener('click', function () { if (here === 'forest') foRain(); else dsRain(); });
   /* In display mode the backyard turns from day to night (or back) halfway through each visit, so both lots of animals get a turn. */
   function yardHalf() {
     clearTimeout(Y.half);
-    if (!(tank && tank.on) || here !== 'yard' && here !== 'mount' && here !== 'desert' && here !== 'farm' && here !== 'river') return;
-    if (here === 'desert') DS.rainT = Math.min(DS.rainT, DISP.every * 60 * 0.22 + Math.random() * 12);      // one storm early in each visit to the desert
-    Y.half = setTimeout(function () { if (!tank.on) return; if (here === 'yard') setNight(!Y.night); else if (here === 'mount') setWinter(!M.winter); else if (here === 'desert') setDNight(!DS.night); else if (here === 'farm') setFNight(!FM.night); else if (here === 'river') setAutumn(!RV.autumn); }, DISP.every * 30000);
+    if (!(tank && tank.on) || here !== 'yard' && here !== 'mount' && here !== 'desert' && here !== 'farm' && here !== 'river' && here !== 'arctic' && here !== 'forest') return;
+    if (here === 'desert') DS.rainT = Math.min(DS.rainT, DISP.every * 60 * 0.22 + Math.random() * 12);
+    if (here === 'forest') F.rainT = Math.min(F.rainT, DISP.every * 60 * 0.2 + Math.random() * 12);      // one storm early in each visit to the desert
+    Y.half = setTimeout(function () { if (!tank.on) return; if (here === 'yard') setNight(!Y.night); else if (here === 'mount') setWinter(!M.winter); else if (here === 'desert') setDNight(!DS.night); else if (here === 'farm') setFNight(!FM.night); else if (here === 'river') setAutumn(!RV.autumn); else if (here === 'arctic') setANight(!A.night); else if (here === 'forest') setJNight(!F.night); }, DISP.every * 30000);
   }
   function goTo(p) {
     if (!PLACES[p] || p === here) return;
@@ -4755,7 +6191,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   }
   function showMoves() {
     Array.prototype.forEach.call($('pvmove').querySelectorAll('[data-in]'), function (b) { b.hidden = b.dataset.in !== pv.place; });
-    $('pvwake').hidden = $('pvmove').hidden || pv.place !== 'yard' && pv.place !== 'desert' && pv.place !== 'farm'; press($('pvwake'), 'data-night', pv.night ? 1 : 0);
+    $('pvwake').hidden = $('pvmove').hidden || pv.place !== 'yard' && pv.place !== 'desert' && pv.place !== 'farm' && pv.place !== 'forest'; press($('pvwake'), 'data-night', pv.night ? 1 : 0);
     press($('pvplace'), 'data-place', pv.place); press($('pvmove'), 'data-move', pv.move); press($('pvface'), 'data-face', pv.face);
     $('pvface').hidden = pv.move === 'float';
     $('pvgo').textContent = 'Put it in the ' + PLACES[pv.place].word;
@@ -4797,7 +6233,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     // a printed sheet always goes to its own home; only a free drawing gets to choose
     var rec = { id: Date.now(), t: Date.now(), sheet: sheet.id, name: name, maker: pv.maker, place: free ? pv.place : (sheet.home || 'reef'),
       kind: free ? pv.move : sheet.kind, facing: free ? pv.face : sheet.facing, img: $('pvimg').src };
-    if (free && (rec.place === 'yard' || rec.place === 'desert' || rec.place === 'farm') && pv.night) rec.night = true;
+    if (free && (rec.place === 'yard' || rec.place === 'desert' || rec.place === 'farm' || rec.place === 'forest') && pv.night) rec.night = true;
     records.push(rec); Store.put(rec); capPlace(rec.place);
     $('preview').hidden = true; running = true; goTo(rec.place);
     creatures = creatures.filter(function (c) { return !c.rec.out; });
@@ -5067,11 +6503,18 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   window.PaperReef = { processImage: processImage, goTo: goTo,
     display: { set: function (o) { for (var k in o) DISP[k] = o[k]; armCycle(); }, clock: function (h, m) { tank.clock = function () { var d = new Date(); d.setHours(h, m, 0, 0); return d; }; }, peekOver: function () { tank.peekUntil = 0; }, tick: tick, dark: function () { return tank.dark; }, running: function () { return running; } },
     state: function () { return { here: here, tank: tank.on, awake: hereNow(here).length, creatures: creatures.length, records: records.length, lowPower: lowPower, bad: creatures.filter(function (c) { return !isFinite(c.x) || !isFinite(c.y) || !isFinite(c.dw); }).length }; },
-    peek: function () { return creatures.filter(function (c) { return c.place === here; }).map(function (c) { return { name: c.rec.name, kind: c.kind, state: c.call ? (c.call.at ? c.call.type : 'to' + c.call.type) : c.state, x: Math.round(c.x), y: Math.round(c.y), asleep: !!c.sleeping, goal: c.goal, spot: c.spot && c.spot.t }; }); },
+    peek: function () { return creatures.filter(function (c) { return c.place === here; }).map(function (c) { return { name: c.rec.name, kind: c.kind, sp: c.sp, state: c.call ? (c.call.at ? c.call.type : 'to' + c.call.type) : c.state, x: Math.round(c.x), y: Math.round(c.y), asleep: !!c.sleeping, goal: c.goal, spot: c.spot && c.spot.t }; }); },
     night: function (v) { if (v !== undefined) setNight(v); return Y.night; },
     winter: function (v) { if (v !== undefined) setWinter(v); return M.winter; },
     dnight: function (v) { if (v !== undefined) setDNight(v); return DS.night; },
     rain: function () { dsRain(); },
+    reefTap: function (x, y) { return reefTap(x, y); }, forestTap: function (x, y) { return forestTap(x, y); }, jnight: function (v) { if (v !== undefined) setJNight(v); return F.night; }, jrain: function () { foRain(); },
+    forest: function () { var fr = F.fruits[2], l = F.leaves[3], v = F.vines[1]; return { night: F.night, rain: +F.rain.toFixed(1), wet: +F.wet.toFixed(2), fruits: F.fruits.map(function (f) { return f.n; }), drops: F.drops.length, hum: F.hum.st, scare: +F.antScare.toFixed(1), fish: F.fish.length, grow: +F.grow.toFixed(2), vine: +v.th.toFixed(2), leaf: +l.kick.toFixed(2), rider: F.vines.some(function (q) { return !!q.rider; }), notes: F.notes.map(function (n) { return n.txt; }), asleep: creatures.filter(function (c) { return c.place === 'forest' && c.asleep; }).map(function (c) { return c.sp; }),
+      spots: { fruit: [fr.x, fr.y + U * 0.03], flower: [F.flowers[1].x, F.flowers[1].y], mushroom: [F.shrooms[0].x, F.shrooms[0].y], bromeliad: [F.brom.x, F.brom.y - F.brom.s * 0.3], leaf: [l.x, l.y], vine: [v.x, v.len * 0.5], ants: [F.antPath[0][0], H * 0.45], stream: [W * 0.45, F.streamY + H * 0.01], floor: [W * 0.5, F.floorY + H * 0.03], sun: [F.sun.x, F.sun.y] } }; }, arcticTap: function (x, y) { return arcticTap(x, y); }, anight: function (v) { if (v !== undefined) setANight(v); return A.night; },
+    arctic: function () { var F = A.floe; return { night: A.night, lem: A.lem ? A.lem.st : null, tilt: +A.ft.toFixed(2), flare: +A.flare.toFixed(2), rings: A.brings.length, jump: A.jump.length, butt: A.butt ? A.butt.ph : null, flakes: A.flakes.length, notes: A.notes.map(function (n) { return n.txt; }), asleep: creatures.filter(function (c) { return c.place === 'arctic' && c.asleep; }).map(function (c) { return c.sp; }),
+      spots: { hole: [A.holes[0].x, A.holes[0].y], floe: [F.x + F.w * 0.2, floeTop(tNow) + F.h * 0.45], sky: [W * 0.4, H * 0.14], snow: [W * 0.34, A.iceY + H * 0.03], bed: [W * 0.4, A.bedY + H * 0.01], fish: [W * 0.3, A.waterY + H * 0.04], water: [W * 0.35, A.waterY + H * 0.25], hummock: [A.perches[1].x, A.perches[1].y + A.perches[1].h * 0.5], sun: [A.sun.x, A.sun.y] } }; },
+    reef: function () { var C = R.clam, A2 = R.anem, K = R.rock; return { clam: +C.open.toFixed(2), eels: +R.eels[2].up.toFixed(2), tuck: +A2.tuck.toFixed(2), out: +A2.out.toFixed(2), worms: R.worms.map(function (w) { return +w.open.toFixed(1); }), food: R.food.length, play: !!R.play, scat: +R.school.scat.toFixed(2), tight: +R.school.tight.toFixed(2), bits: R.bits.length, notes: R.notes.map(function (n) { return n.txt; }),
+      spots: { clam: [C.x, C.y - C.w * 0.14], anemone: [A2.x, A2.y - A2.r * 0.7], worms: [R.worms[1].x, R.worms[1].y - R.worms[1].s * 0.4], eels: [R.eels[2].x, R.eels[2].y - U * 0.05], rock: [K.x + K.w * 0.2, K.top + K.h * 0.5], surface: [W * 0.5, R.sy + H * 0.02], sand: [W * 0.44, H * 0.965], water: [W * 0.4, H * 0.4] } }; },
     fnight: function (v) { if (v !== undefined) setFNight(v); return FM.night; },
     autumn: function (v) { if (v !== undefined) setAutumn(v); return RV.autumn; },
     riverTap: function (x, y) { return riverTap(x, y); },
@@ -5085,7 +6528,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     desert: function () { var c = document.createElement('canvas'); c.width = 64; c.height = 32; var g = c.getContext('2d'), n = 0, d; if (DS.tr) { g.drawImage(DS.tr, 0, 0, 64, 32); d = g.getImageData(0, 0, 64, 32).data; for (var i = 3; i < d.length; i += 4) n += d[i]; } return { night: DS.night, rain: +DS.rain.toFixed(1), wet: +DS.wet.toFixed(2), green: +DS.green.toFixed(2), ink: n, stamps: DS.stamps || 0, rainIn: Math.round(DS.rainT), gust: !!DS.gust, stacked: creatures.filter(function (o) { return o.place === 'desert' && o.on; }).length, covey: DS.covey.length }; },
     poke: function (name, o) { creatures.forEach(function (c) { if (c.rec.name === name) for (var k in o) c[k] = o[k]; }); },
     mount: function () { return { piles: M.piles.map(function (p) { return p.n; }), lodge: M.lodge.n, duel: M.duel ? M.duel.phase : null }; },
-    step: function (sec) { var n = Math.round(sec * 60); running = true; for (var i = 0; i < n; i++) { tNow += 1 / 60; if (here === 'savannah') herdStep(1 / 60); if (here === 'mount') mountTick(1 / 60); if (here === 'desert') desertTick(1 / 60); if (here === 'farm') { farmTick(1 / 60); fmMouse(1 / 60); } if (here === 'river') riverTick(1 / 60); for (var k = 0; k < creatures.length; k++) if (creatures[k].place === here) update(creatures[k], 1 / 60, tNow); } } };
+    step: function (sec) { var n = Math.round(sec * 60); running = true; for (var i = 0; i < n; i++) { tNow += 1 / 60; if (here === 'savannah') herdStep(1 / 60); if (here === 'mount') mountTick(1 / 60); if (here === 'desert') desertTick(1 / 60); if (here === 'farm') { farmTick(1 / 60); fmMouse(1 / 60); } if (here === 'river') riverTick(1 / 60); if (here === 'reef') reefTick(1 / 60); if (here === 'arctic') arcticTick(1 / 60); if (here === 'forest') forestTick(1 / 60); for (var k = 0; k < creatures.length; k++) if (creatures[k].place === here) update(creatures[k], 1 / 60, tNow); } } };
 })();
 
 </script>
