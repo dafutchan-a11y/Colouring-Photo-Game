@@ -8246,11 +8246,17 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     moveMsg('Saved \u201c' + f.name + '\u201d to this device\u2019s downloads: ' + records.length + ' creatures.');
   });
   // Only well-formed creatures come in: a picture that is really a picture, and nothing but plain facts beside it.
+  function kindKnown(k) {          // every kind any place can hold, so a new place can never be left off this check
+    if (typeof k !== 'string' || !/^[a-z]+$/.test(k)) return false;
+    if (KINDS[k] === 1) return true;
+    for (var p in FITS) if (FITS.hasOwnProperty(p) && (' ' + FITS[p][0] + ' ').indexOf(' ' + k + ' ') >= 0) return true;
+    return false;
+  }
   function cleanCreature(r) {
     if (!r || typeof r !== 'object') return null;
     if (typeof r.img !== 'string' || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(r.img) || r.img.length > 6000000) return null;
     var id = Number(r.id), t = Number(r.t);
-    if (!isFinite(id) || !KINDS[r.kind]) return null;
+    if (!isFinite(id) || !kindKnown(r.kind)) return null;
     return { id: id, t: isFinite(t) ? t : id, sheet: Number(r.sheet) || 0, name: String(r.name || 'Creature').slice(0, 24), maker: String(r.maker || '').slice(0, 24),
       place: PLACES[r.place] ? r.place : 'reef', kind: r.kind, facing: r.facing === -1 ? -1 : 1, out: !!r.out, night: !!r.night, img: r.img };
   }
@@ -8292,6 +8298,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
 
   window.PaperReef = { processImage: processImage, goTo: goTo,
     display: { set: function (o) { for (var k in o) DISP[k] = o[k]; armCycle(); }, clock: function (h, m) { tank.clock = function () { var d = new Date(); d.setHours(h, m, 0, 0); return d; }; }, peekOver: function () { tank.peekUntil = 0; }, tick: tick, dark: function () { return tank.dark; }, running: function () { return running; } },
+    badOnes: function () { return creatures.filter(function (c) { return !isFinite(c.x) || !isFinite(c.y) || !isFinite(c.dw); }).map(function (c) { return c.rec.place + ':' + c.kind + ' x=' + c.x + ' y=' + c.y + ' dw=' + c.dw; }); },
     state: function () { return { here: here, tank: tank.on, awake: hereNow(here).length, creatures: creatures.length, records: records.length, lowPower: lowPower, bad: creatures.filter(function (c) { return !isFinite(c.x) || !isFinite(c.y) || !isFinite(c.dw); }).length }; },
     peek: function () { return creatures.filter(function (c) { return c.place === here; }).map(function (c) { return { name: c.rec.name, maker: c.rec.maker, kind: c.kind, sp: c.sp, state: c.call ? (c.call.at ? c.call.type : 'to' + c.call.type) : c.state, x: Math.round(c.x), y: Math.round(c.y), asleep: !!c.sleeping, goal: c.goal, spot: c.spot && c.spot.t }; }); },
     night: function (v) { if (v !== undefined) setNight(v); return Y.night; },
