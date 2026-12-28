@@ -59,7 +59,34 @@ body.tank #places { display: none !important; }
 #placelist .pic { width: 100%; height: 62px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 2px; overflow: hidden; }
 #placelist .pic img { height: 50px; max-width: 32%; object-fit: contain; }
 #placelist small { font-weight: 700; opacity: .7; font-size: .78em; }
-#who { position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); font-size: clamp(15px, 2.4vmin, 22px); }
+#lowleft { position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: center; font-size: clamp(15px, 2.4vmin, 22px); }
+#who, #tips { font-size: inherit; }
+#tips { padding-left: .7em; padding-right: .7em; }
+#tips svg { width: 1.1em; height: 1.1em; display: block; fill: var(--ink); }
+#tanktips { position: fixed; left: 50%; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 7.2em); transform: translateX(-50%); font-size: clamp(16px, 2.6vmin, 24px); z-index: 4; }
+body.tank #tips { display: none !important; }
+#guidepanel { background: rgba(9, 40, 54, .82); overflow: auto; padding: 14px; z-index: 7; }
+#guidebody h2 { margin: 18px 0 8px; }
+#guidebody .note { margin: 0 0 10px; max-width: none; }
+#guidetaps, #guidewho { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#guidetaps { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+#guidetaps li { background: #fff; border: 2.5px solid var(--ink); border-radius: 12px 16px 12px 18px; padding: 7px 11px 6px; line-height: 1.3; font-size: 15px; }
+#guidetaps li.need { border-style: dashed; border-color: #8aa0a8; background: #eef4f2; }
+#guidetaps b { display: block; font-size: 16px; font-weight: 800; }
+#guidetaps small { display: block; font-weight: 800; color: #9a6a12; margin-top: 2px; }
+#guidewho { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.gcard { background: #fff; border: 3px solid var(--ink); border-radius: 16px 20px 16px 22px; padding: 8px; display: grid; grid-template-columns: 86px 1fr; gap: 6px 10px; align-content: start; }
+.gcard.miss { border-style: dashed; border-color: #8aa0a8; background: #eef4f2; color: #4a6068; }
+.gcard .pic { width: 86px; height: 68px; border-radius: 10px; display: grid; place-items: center; }
+.gcard .pic img, .gcard .pic svg { max-width: 80px; max-height: 62px; width: auto; height: auto; }
+.gcard .pic svg { width: 80px; height: 62px; }
+.gcard b { font-size: 17px; font-weight: 800; }
+.gcard p { margin: 2px 0 0; font-size: 14.5px; line-height: 1.3; }
+.gcard .hint { grid-column: 1 / -1; font-size: 14.5px; line-height: 1.3; border-radius: 10px; padding: 5px 9px 4px 30px; position: relative; background: #fff6d8; border: 2px dashed #d9b64a; color: var(--ink); }
+.gcard .hint::before { content: '\2606'; position: absolute; left: 9px; top: 3px; font-size: 16px; }
+.gcard .hint.got { background: #e2f3e6; border: 2px solid var(--kelp); }
+.gcard .hint.got::before { content: '\2713'; color: var(--kelp); font-weight: 800; }
+
 #tankexit { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: clamp(16px, 2.6vmin, 24px); z-index: 4; }
 #toast { pointer-events: none; position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); margin: 0; background: var(--foam); border-radius: var(--cut); box-shadow: var(--drop); padding: .6em 1em; font-size: clamp(15px, 2.6vmin, 22px); max-width: min(90vw, 34em); text-align: center; line-height: 1.3; z-index: 6; }
 #daynight { position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 3.4em); font-size: clamp(15px, 2.4vmin, 22px); }
@@ -175,12 +202,13 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
 <button id="brand" type="button">Paper Reef</button>
 <button id="go" type="button" class="paper sand">To the rainforest</button>
 <button id="places" type="button" class="paper sand" aria-label="All places" title="All places"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></button>
-<button id="who" type="button" class="paper sand" hidden>Who&rsquo;s here?</button>
+<div id="lowleft"><button id="who" type="button" class="paper sand" hidden>Who&rsquo;s here?</button><button id="tips" type="button" class="paper sand" aria-label="Things to try here" title="Things to try here"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a7 7 0 0 0-4.2 12.6c.7.6 1.2 1.3 1.2 2.1v.8h6v-.8c0-.8.5-1.5 1.2-2.1A7 7 0 0 0 12 2.5z"/><rect x="9" y="19.2" width="6" height="2.3" rx="1.1"/></svg></button></div>
 <button id="daynight" type="button" class="paper sand" hidden>Make it night</button>
 <button id="rain" type="button" class="paper sand" hidden>Make it rain</button>
 <div id="lights"></div>
 <button id="tankexit" type="button" class="paper sand" hidden>Leave display mode</button>
 <button id="tankplaces" type="button" class="paper sand" hidden>Go to a place</button>
+<button id="tanktips" type="button" class="paper sand" hidden>Things to try</button>
 <p id="toast" hidden aria-live="polite"></p>
 <p id="empty" hidden>The reef is waiting. Colour a sheet, then tap the camera.</p>
 <button id="add" type="button" class="paper coral">
@@ -315,6 +343,13 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
         <button id="edsave" type="button" class="paper coral">Save</button>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="guidepanel" class="screen" hidden aria-label="Things to try here">
+  <div class="sheet wide">
+    <div class="row head"><h1 id="guidetitle">Things to try</h1><button id="guideclose" type="button" class="paper coral">Done</button></div>
+    <div id="guidebody"></div>
   </div>
 </section>
 
@@ -3851,6 +3886,212 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     fxDraw(PS, dt, t);
   }
 
+  /* ---------------- more to tap, and more going on, in the backyard, the savannah and the desert ---------------- */
+  function xNew() { return { bits: [], notes: [], zs: [], fr: [] }; }
+  function xBird(g, x, y, s, dir, col, col2, flap, peck) {      // a small bird drawn by hand: sparrows, weavers
+    g.save(); g.translate(x, y); g.scale(dir, 1); if (peck) g.rotate(0.5 * Math.abs(Math.sin(peck)));
+    g.fillStyle = col2; g.beginPath(); g.moveTo(-s * 0.4, -s * 0.1); g.lineTo(-s * 1.05, -s * 0.3); g.lineTo(-s * 0.5, s * 0.12); g.closePath(); g.fill();
+    g.fillStyle = col; g.beginPath(); g.ellipse(0, 0, s * 0.55, s * 0.36, 0, 0, 7); g.fill(); g.beginPath(); g.arc(s * 0.42, -s * 0.3, s * 0.27, 0, 7); g.fill();
+    g.fillStyle = col2; g.beginPath(); g.moveTo(-s * 0.2, -s * 0.1); g.lineTo(s * 0.2, -s * 0.1); g.lineTo(-s * 0.1, -s * 0.1 - s * 0.7 * flap); g.closePath(); g.fill();
+    g.fillStyle = '#3A2A1C'; g.beginPath(); g.arc(s * 0.48, -s * 0.34, 1.3, 0, 7); g.fill(); g.beginPath(); g.moveTo(s * 0.66, -s * 0.34); g.lineTo(s * 0.9, -s * 0.26); g.lineTo(s * 0.66, -s * 0.2); g.closePath(); g.fill(); g.restore();
+  }
+  function xBee(g, x, y, t, col) { g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(x - 1, y - 3, 3.2, 1.6 + Math.abs(Math.sin(t * 40)) * 1.2, 0, 0, 7); g.fill(); g.fillStyle = col || '#F2C14E'; g.beginPath(); g.ellipse(x, y, 3.6, 2.5, 0, 0, 7); g.fill(); g.fillStyle = '#3A2A1C'; g.fillRect(x - 0.6, y - 2.4, 1.4, 4.8); }
+  function xStar(g, q, a) { g.globalAlpha = a; g.strokeStyle = 'rgba(255,255,255,' + 0.9 * Math.sin(q.k * Math.PI) + ')'; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(q.x + q.dir * W * 0.22 * q.k, q.y + H * 0.1 * q.k); g.lineTo(q.x + q.dir * W * 0.22 * Math.max(0, q.k - 0.18), q.y + H * 0.1 * Math.max(0, q.k - 0.18)); g.stroke(); g.globalAlpha = 1; }
+  function xWander(q, list, dy, dt, sp) { var d = Math.hypot(q.tx - q.x, q.ty - q.y), p; if (d < 3) { q.wait -= dt; if (q.wait < 0) { p = list[Math.floor(Math.random() * list.length)]; q.tx = p.x; q.ty = p.y + dy; q.wait = rnd(1.5, 4.5); } } else { q.x += (q.tx - q.x) / d * Math.min(d, sp * dt); q.y += (q.ty - q.y) / d * Math.min(d, sp * dt); } }
+
+  /* the backyard */
+  function yxInit() {
+    var X = Y.x = xNew();
+    X.spr = { x: W * 0.52, y: H * 0.79, on: 0 }; X.door = { x0: W * 0.833, x1: W * 0.928, y0: H * 0.49, y1: H * 0.735, k: 0, t: 0 };
+    X.lamp = false; X.lidT = 0; X.dog = null; X.worm = null; X.tw = 0; X.tower = 0; X.lift = 0; X.star = null; X.plane = null; X.planeT = rnd(12, 25); X.seed = null; X.bathT = 0;
+    X.bees = [0, 3].map(function (i, n) { var f = Y.flowers[i]; return { x: f.x, y: f.y - 8, tx: f.x, ty: f.y - 8, wait: rnd(1, 3), ph: n * 2 }; });
+    X.sp = [0, 1].map(function (n) { return { x: W * (0.42 + n * 0.1), y: H * 0.78, tx: W * (0.42 + n * 0.1), ty: H * 0.78, wait: rnd(1, 3), dir: 1, ph: n * 3, job: null, mv: 0 }; });      // a pair of house sparrows
+  }
+  function yxTick(dt) {
+    var X = Y.x, D = X.door, i, s2;
+    if (X.spr.on > 0) { X.spr.on -= dt; s2 = Math.sin(tNow * 2.2); for (i = 0; i < 2; i++) if (Math.random() < dt * 40) fxBit(X, 1, X.spr.x, X.spr.y - 6, s2 * rnd(60, 150), -rnd(170, 250), 1.6, 1.1, 'rgba(190,232,246,.9)').fl = X.spr.y + rnd(0, 14); }
+    D.t -= dt; D.k += ((D.t > 0 ? 1 : 0) - D.k) * Math.min(1, dt * 6);
+    if (X.lidT > 0) X.lidT -= dt;
+    if (X.dog) { X.dog.t -= dt; if (X.dog.t < 0) X.dog = null; }
+    if (X.worm) { X.worm.t -= dt; if (X.worm.t < 0) X.worm = null; }
+    if (X.tw > 0) X.tw -= dt; if (X.lift > 0) X.lift -= dt; if (X.bathT > 0) X.bathT -= dt;
+    if (X.star) { X.star.k += dt / 0.8; if (X.star.k >= 1) X.star = null; }
+    if (X.seed) { X.seed.life -= dt; if (X.seed.life < 0) X.seed = null; }
+    if (X.plane) { X.plane.x += W * 0.05 * dt; if (X.plane.x > W + 80) X.plane = null; } else { X.planeT -= dt; if (X.planeT < 0) { X.planeT = rnd(60, 100); X.plane = { x: -60, y: H * rnd(0.05, 0.1) }; } }
+    X.bees.forEach(function (q) { xWander(q, Y.flowers, -8, dt, W * 0.07); });
+    X.sp.forEach(function (p, n) {
+      var d, st, B = Y.bath;
+      if (X.bathT > 0 && n === 0) { p.tx = B.x - 6; p.ty = B.y - 4; p.job = 'bath'; }
+      else if (X.seed) { p.tx = X.seed.x + (n ? 14 : -14); p.ty = X.seed.y; p.job = 'peck'; }
+      else if (p.job) { p.job = null; p.wait = 0; }
+      d = Math.hypot(p.tx - p.x, p.ty - p.y);
+      if (d < 3) { p.mv = 0; if (!p.job) { p.wait -= dt; if (p.wait < 0) { p.tx = W * rnd(0.28, 0.7); p.ty = H * rnd(0.745, 0.84); p.wait = rnd(1.5, 4); } } else if (p.job === 'bath' && Math.random() < dt * 8) fxBit(X, 1, p.x + rnd(-6, 6), p.y, rnd(-40, 40), -rnd(40, 90), 1.5, 0.6, 'rgba(190,232,246,.9)').fl = B.y + 2; }
+      else { st = Math.min(d, W * 0.16 * dt); p.x += (p.tx - p.x) / d * st; p.y += (p.ty - p.y) / d * st; p.mv = 1; if (Math.abs(p.tx - p.x) > 2) p.dir = p.tx > p.x ? 1 : -1; }
+    });
+  }
+  function yardTap(x, y) {
+    var X = Y.x, b = Y.base, BN = Y.bin, FD = Y.feeder, BT = Y.bath, T = Y.tree, TW = Y.tower, D = X.door, LP = Y.lamp, night = Y.night, i, f, q;
+    if (Math.hypot(x - X.spr.x, y - (X.spr.y - 6)) < b * 0.2) { X.spr.on = 6; return 'sprinkler'; }
+    if (Math.abs(x - BN.x) < BN.w * 0.65 && y > BN.y - BN.h * 1.2 && y < BN.y + 4) { X.lidT = 1.2; fxNote(X, BN.x, BN.y - BN.h * 1.4, 'clunk!'); return 'bin'; }
+    if (Math.abs(x - FD.x) < FD.w * 0.55 && y > FD.y - FD.w * 0.65 && y < FD.y + FD.w * 0.25) { for (i = 0; i < 9; i++) fxBit(X, 1, FD.x + rnd(-1, 1) * FD.w * 0.3, FD.y + FD.w * 0.2, rnd(-40, 40), -rnd(0, 60), 1.6, 1.4, '#B98A4E').fl = H * rnd(0.745, 0.775); X.seed = { x: FD.x, y: H * 0.765, life: 7 }; return 'feeder'; }      // seed spills, and the sparrows come for it
+    if (Math.abs(x - BT.x) < BT.w * 0.6 && y > BT.y - b * 0.16 && y < BT.y + b * 0.12) { for (i = 0; i < 7; i++) fxBit(X, 1, BT.x + rnd(-1, 1) * BT.w * 0.3, BT.y, rnd(-70, 70), -rnd(60, 150), 2, 0.8, 'rgba(190,232,246,.9)').fl = BT.y + 4; fxRing(X, BT.x, BT.y, 0.25, 22); X.bathT = 5; return 'bath'; }
+    for (i = 0; i < Y.flowers.length; i++) { f = Y.flowers[i]; if (Math.hypot(x - f.x, y - f.y) < b * 0.16) { for (q = 0; q < 7; q++) fxBit(X, 2, f.x + rnd(-5, 5), f.y, rnd(-30, 30), rnd(10, 40), 3, 1.8, f.col).fl = f.y + b * 0.5; q = X.bees[i % 2]; q.x = q.tx = f.x; q.y = q.ty = f.y - 8; q.wait = 0.3; return 'flower'; } }
+    for (i = 0; i < Y.holes.length; i++) { f = Y.holes[i]; if (Math.hypot(x - f.x, (y - f.y) * 2) < b * 0.24) { for (q = 0; q < 5; q++) dustY(f.x, f.y); X.worm = { x: f.x, y: f.y, t: 2.4 }; return 'hole'; } }
+    if (LP && Math.hypot(x - LP.x, y - LP.y) < b * 0.16) { X.lamp = !X.lamp; fxNote(X, LP.x, LP.y - 14, 'click!'); return 'lamp'; }
+    if (x > D.x0 && x < D.x1 && y > D.y0 && y < D.y1) { D.t = D.t > 0 ? 0 : 3.6; fxNote(X, (D.x0 + D.x1) / 2, D.y0 - 6, 'creak!'); return 'shed'; }
+    if (x > W * 0.42 && x < W * 0.785 && Math.abs(y - (Y.fenceTop + H * 0.03)) < H * 0.035) { X.tw = 3.2; return 'lights'; }
+    if (Math.abs(x - TW.x) < Math.max(14, b * 0.14) && y > TW.top - 6 && y < TW.y + b * 0.12) { X.tower = (X.tower + 1) % 5; X.lift = 2.4; return 'tower'; }
+    if (y > Y.fenceTop && y < H * 0.68 && x < Y.shed.x0 && Math.abs(x - T.x) > T.w * 0.7) { X.dog = { x: cl(x, W * 0.05, Y.shed.x0 - b * 0.3), t: 2.4 }; fxNote(X, X.dog.x, Y.fenceTop - b * 0.42, 'woof!'); return 'fence'; }      // the dog next door looks over
+    if (y < H * 0.32 && x < Math.min(W * 0.5, T.x + b * 2.4)) { for (i = 0; i < 7; i++) fxBit(X, 2, x + rnd(-30, 30), y + rnd(-10, 10), rnd(-14, 14), rnd(18, 36), 3.4, 3.2, ['#4E9A4A', '#6BB35C', '#E0A63C'][i % 3]).fl = H * 0.8; fxBit(X, 1, x, y, rnd(-20, 20), 0, 3, 2, '#8A5A34').fl = H * rnd(0.74, 0.8); return 'tree'; }
+    if (y < Y.fenceTop * 0.62) { if (night) X.star = { x: cl(x, W * 0.15, W * 0.85), y: Math.min(y, H * 0.22), k: 0, dir: x > W / 2 ? -1 : 1 }; else for (i = 0; i < 4; i++) fxBit(X, 4, x + rnd(-14, 14), y + rnd(-5, 5), rnd(4, 10), 0, 7, 2.2, 'rgba(255,255,255,.75)'); return 'sky'; }
+    if (y > H * 0.7) { if (night) for (i = 0; i < 6; i++) fxBit(X, 5, x + rnd(-1, 1) * 30, y - rnd(0, 34), rnd(-6, 6), -rnd(2, 10), 2.4, 2.6, '#E6F58A'); else for (i = 0; i < 8; i++) fxBit(X, 2, x + rnd(-4, 4), y - 8, rnd(10, 50), -rnd(14, 40), 1.8, 2.6, '#FFFFFF'); return 'lawn'; }      // dandelion fluff by day, fireflies by night
+    return 'far';
+  }
+  function yxBack(g, dt, t) {
+    var X = Y.x, nk = Y.nk, b = Y.base, TW = Y.tower, D = X.door, LP = Y.lamp, q, i, x, y, w, s, e, cols = ['#F28B82', '#8FD4EA', '#B7E07A', '#F6C453', '#D9A6F0'];
+    if (X.lidT > 0) Y.lidTo = 1; else if (X.lidWas) Y.lidTo = 0; X.lidWas = X.lidT > 0;      // the bin lid, flipped by a tap
+    q = X.plane;
+    if (q) { if (nk > 0.5) { g.fillStyle = Math.sin(t * 6) > 0 ? '#FF6B6B' : '#FFFFFF'; g.beginPath(); g.arc(q.x, q.y, 2.2, 0, 7); g.fill(); } else { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(q.x - 70, q.y); g.lineTo(q.x - 8, q.y); g.stroke(); g.fillStyle = '#F4F7FA'; g.beginPath(); g.ellipse(q.x, q.y, 9, 2.4, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(q.x - 2, q.y); g.lineTo(q.x - 7, q.y - 6); g.lineTo(q.x - 4, q.y); g.lineTo(q.x - 7, q.y + 6); g.closePath(); g.fill(); } }
+    if (X.star && nk > 0.3) xStar(g, X.star, nk);
+    if (nk > 0.05) { g.globalAlpha = nk * 0.85; g.strokeStyle = g.fillStyle = cols[X.tower]; g.lineWidth = Math.max(2.5, b * 0.026); g.lineCap = 'round'; g.beginPath(); g.moveTo(TW.x, TW.top + 2); g.lineTo(TW.x, TW.y); g.stroke(); g.beginPath(); g.ellipse(TW.x, TW.y, Math.max(6, b * 0.08), Math.max(3, b * 0.035), 0, 0, 7); g.fill(); g.globalAlpha = 1; }      // the tower lights up at night
+    if (X.lift > 0) { e = 1 - Math.abs(1 - (2.4 - X.lift) / 1.2); g.fillStyle = '#FFF3B0'; g.beginPath(); g.arc(TW.x, TW.y + (TW.top - TW.y) * e, 3, 0, 7); g.fill(); }
+    q = X.dog;
+    if (q) {
+      e = Math.max(0, Math.min(1, q.t / 0.25, (2.4 - q.t) / 0.25)); s = b * 0.2; y = Y.fenceTop + s * 0.9 - s * 1.3 * e;
+      g.save(); g.beginPath(); g.rect(q.x - s * 2, 0, s * 4, Y.fenceTop + 1); g.clip();
+      g.fillStyle = nmix('#8A5A34', nk); g.beginPath(); g.ellipse(q.x - s * 0.72, y + s * 0.1, s * 0.26, s * 0.5, 0.35, 0, 7); g.fill(); g.beginPath(); g.ellipse(q.x + s * 0.72, y + s * 0.1, s * 0.26, s * 0.5, -0.35, 0, 7); g.fill();
+      g.fillStyle = nmix('#C9965C', nk); g.beginPath(); g.ellipse(q.x, y, s * 0.7, s * 0.62, 0, 0, 7); g.fill(); g.fillStyle = nmix('#F1E1C6', nk); g.beginPath(); g.ellipse(q.x, y + s * 0.22, s * 0.36, s * 0.28, 0, 0, 7); g.fill();
+      g.fillStyle = '#2A2019'; g.beginPath(); g.arc(q.x - s * 0.26, y - s * 0.12, 2, 0, 7); g.arc(q.x + s * 0.26, y - s * 0.12, 2, 0, 7); g.fill(); g.beginPath(); g.ellipse(q.x, y + s * 0.1, s * 0.12, s * 0.09, 0, 0, 7); g.fill(); g.restore();
+    }
+    if (D.k > 0.02) {                                    // the shed door stands open for a moment
+      w = (D.x1 - D.x0) * D.k; g.fillStyle = '#33252A'; g.fillRect(D.x1 - w, D.y0, w, D.y1 - D.y0);
+      if (D.k > 0.7) { g.strokeStyle = '#B98C63'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(D.x1 - w * 0.3, D.y1 - 3); g.lineTo(D.x1 - w * 0.2, D.y0 + (D.y1 - D.y0) * 0.2); g.stroke(); g.fillStyle = '#E4572E'; g.beginPath(); g.arc(D.x1 - w * 0.62, D.y1 - b * 0.07, b * 0.06, 0, 7); g.fill(); g.fillStyle = '#6FB7E8'; g.fillRect(D.x1 - w * 0.9, D.y1 - b * 0.12, b * 0.1, b * 0.11);
+        if (nk > 0.5 && Math.sin(t * 3) < 0.9) { g.fillStyle = '#FFE98A'; g.beginPath(); g.arc(D.x1 - w * 0.55, D.y0 + (D.y1 - D.y0) * 0.5, 2.4, 0, 7); g.arc(D.x1 - w * 0.4, D.y0 + (D.y1 - D.y0) * 0.5, 2.4, 0, 7); g.fill(); } }
+    }
+    if (X.lamp && LP) { g.fillStyle = 'rgba(255,236,160,' + (0.22 + 0.3 * nk) + ')'; g.beginPath(); g.arc(LP.x, LP.y, b * (0.2 + 0.16 * nk), 0, 7); g.fill(); g.fillStyle = '#FFF3B0'; g.beginPath(); g.arc(LP.x, LP.y, 3.5, 0, 7); g.fill(); if (nk > 0.5) { g.fillStyle = '#EFE6D8'; for (i = 0; i < 3; i++) { g.beginPath(); g.ellipse(LP.x + Math.cos(t * (2 + i) + i * 2) * b * 0.13, LP.y + Math.sin(t * (2.6 + i) + i) * b * 0.09, 2.4, 1.4 + Math.abs(Math.sin(t * 30 + i)) * 1.4, 0, 0, 7); g.fill(); } } }      // moths come to the lamp
+    q = X.spr; g.strokeStyle = nmix('#8E9AA6', nk); g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(q.x - 7, q.y); g.lineTo(q.x + 7, q.y); g.moveTo(q.x, q.y); g.lineTo(q.x, q.y - 7); g.stroke(); g.fillStyle = nmix('#F6C453', nk); g.beginPath(); g.arc(q.x, q.y - 8, 3, 0, 7); g.fill();
+    if (q.on > 0 && nk < 0.5) { g.lineWidth = 2.5; ['#F26D7D', '#F7D24A', '#7CC47F', '#6FB7E8'].forEach(function (c2, n) { g.strokeStyle = c2; g.globalAlpha = 0.35 * Math.min(1, q.on); g.beginPath(); g.arc(q.x, q.y, b * 0.42 - n * 2.5, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }); g.globalAlpha = 1; }
+    q = X.worm; if (q) { e = Math.max(0, Math.min(1, q.t / 0.3, (2.4 - q.t) / 0.3)); g.strokeStyle = '#E88BA0'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(q.x, q.y); g.quadraticCurveTo(q.x + Math.sin(t * 8) * 5, q.y - 8 * e, q.x + Math.sin(t * 8 + 1) * 3, q.y - 16 * e); g.stroke(); }
+    if (X.tw > 0) for (i = 0; i < 8; i++) if ((Math.floor(t * 8) + i) % 3 === 0) { g.fillStyle = 'rgba(255,255,240,' + 0.75 * Math.min(1, X.tw) + ')'; g.beginPath(); g.arc(W * (0.4425 + 0.045 * i), Y.fenceTop + H * 0.03, Math.max(5, U * 0.017), 0, 7); g.fill(); }
+    q = X.seed; if (q) { g.fillStyle = '#B98A4E'; g.globalAlpha = Math.min(1, q.life); for (i = 0; i < 7; i++) { g.beginPath(); g.arc(q.x + ((i * 37) % 23) - 11, q.y + ((i * 17) % 7) - 3, 1.6, 0, 7); g.fill(); } g.globalAlpha = 1; }
+  }
+  function yxFront(g, dt, t) {
+    var X = Y.x, nk = Y.nk, b = Y.base;
+    if (nk < 0.98) {
+      g.globalAlpha = 1 - nk;
+      X.sp.forEach(function (p) { var fly = p.mv && Math.abs(p.ty - p.y) > 14; xBird(g, p.x, p.y - Math.max(5, b * 0.05) - (p.mv && !fly ? Math.abs(Math.sin(t * 16 + p.ph)) * 4 : 0), Math.max(8, b * 0.095), p.dir, '#A98562', '#6B4F35', fly ? Math.sin(t * 30) : 0.15, p.job === 'peck' && !p.mv ? t * 9 + p.ph : 0); });
+      X.bees.forEach(function (q) { xBee(g, q.x + Math.sin(t * 7 + q.ph) * 3, q.y + Math.cos(t * 9 + q.ph) * 2, t); });
+      g.globalAlpha = 1;
+    }
+    fxDraw(X, dt, t);
+  }
+
+  /* the savannah */
+  function sxInit() {
+    var X = S.x = xNew(), T = S.tree, b = X.b = Math.max(84, Math.min(280, U * 0.3));
+    X.flock = null; X.flockT = rnd(8, 16); X.storm = null; X.bow = 0; X.bx = 0; X.weav = 0; X.ter = 0; X.frog = null; X.devils = []; X.flash = 0;
+    X.mound = { x: W * 0.945, y: S.lane[1] - H * 0.02, w: b * 0.34, h: b * 0.78 }; X.crown = { x: T.x, y: T.base - T.th + b * 0.27, rx: T.cw * 0.5, ry: b * 0.25 };
+  }
+  function sxTick(dt) {
+    var X = S.x, q, i, hz = S.horizonY;
+    if (X.bow > 0) X.bow -= dt; if (X.weav > 0) X.weav -= dt; if (X.ter > 0) X.ter -= dt; if (X.flash > 0) X.flash -= dt;
+    if (X.flock) { X.flock.x -= W * 0.07 * dt; if (X.flock.x < -W * 0.2) X.flock = null; } else { X.flockT -= dt; if (X.flockT < 0) { X.flockT = rnd(28, 50); X.flock = { x: W * 1.1, y: hz * rnd(0.25, 0.6) }; } }      // birds cross the evening sky
+    q = X.storm;
+    if (q) {                                             // a rain cloud drifts over the far plain, and leaves a rainbow
+      q.t += dt; q.x += W * 0.012 * dt;
+      if (q.t > 0.8 && q.t < 5) for (i = 0; i < 2; i++) if (Math.random() < dt * 34) fxBit(X, 1, q.x + rnd(-0.42, 0.42) * q.w, q.y + q.w * 0.14, -20, 190, 1.4, (-190 + Math.sqrt(36100 + 840 * (hz + H * 0.06 - q.y))) / 420, '#CFE9F5');
+      if (!q.zap && q.t > 2) { q.zap = true; X.flash = 0.18; fxNote(X, q.x, q.y + q.w * 0.5, 'rumble\u2026', '#FFF3B0'); }
+      if (q.t > 5 && !q.done) { q.done = true; X.bow = 6; X.bx = q.x; }
+      if (q.t > 7.5) X.storm = null;
+    }
+    q = X.frog; if (q) { q.k += dt / 0.7; if (q.k >= 1) { S.rip.push({ x: q.x1, r: 4, life: 1 }); fxNote(X, q.x1, q.y - 16, 'plop!'); X.frog = null; } }
+    for (i = X.devils.length - 1; i >= 0; i--) { q = X.devils[i]; q.t += dt; q.x += q.dir * W * 0.06 * dt; if (Math.random() < dt * 14) dust(q.x + rnd(-6, 6), q.y, 1); if (q.t > 3.2) X.devils.splice(i, 1); }
+  }
+  function savTap(x, y) {
+    var X = S.x, b = X.b, P = S.pond, M2 = X.mound, C = X.crown, hz = S.horizonY, i, q;
+    if (Math.pow((x - C.x) / C.rx, 2) + Math.pow((y - C.y) / (C.ry * 1.4), 2) < 1) { X.weav = 2.8; fxNote(X, C.x, C.y - C.ry * 1.8, 'cheep cheep!', '#FFF3B0'); for (i = 0; i < 4; i++) fxBit(X, 2, x + rnd(-20, 20), y + rnd(0, 10), rnd(-12, 12), rnd(18, 34), 2.8, 3, '#7FA35A').fl = S.lane[1]; return 'acacia'; }      // weaver birds burst out of the tree
+    if (Math.abs(x - M2.x) < M2.w * 0.75 && y > M2.y - M2.h && y < M2.y + 4) { X.ter = 7; dust(x, y, 3); return 'mound'; }
+    if (Math.pow((x - P.cx) / P.rx, 2) + Math.pow((y - P.cy) / P.ry, 2) < 1) { S.rip.push({ x: x, r: 4, life: 1 }); if (!X.frog) { q = x > P.cx ? -1 : 1; X.frog = { x0: x, x1: cl(x + q * P.rx * 0.6, P.cx - P.rx * 0.8, P.cx + P.rx * 0.8), y: P.cy, k: 0 }; } return 'pond'; }
+    for (i = 0; i < S.holes.length; i++) { q = S.holes[i]; if (Math.hypot(x - q.x, (y - q.y) * 2) < b * 0.26) { dust(q.x, q.y, 5); fxNote(X, q.x, q.y - 16, 'pop!'); return 'hole'; } }
+    if (y < hz - H * 0.02) { if (!X.storm) X.storm = { x: cl(x, W * 0.15, W * 0.8), y: Math.max(H * 0.08, Math.min(y, hz * 0.45)), w: b * 1.5, t: 0 }; if (!X.flock) X.flockT = Math.min(X.flockT, 2); return 'sky'; }
+    if (y < S.lane[0] + H * 0.03) { S.spook = 3.2; dust(x, y, 4); fxNote(X, x, y - 14, 'rumble rumble!'); return 'plain'; }      // a fright on the far plain, and the herd gallops
+    dust(x, y, 4); if (X.devils.length < 2) X.devils.push({ x: x, y: y, dir: x > W / 2 ? -1 : 1, t: 0 }); return 'ground';      // a dust devil whirls away
+  }
+  function sxSky(g, t) {
+    var X = S.x, b = X.b, q = X.flock, i, x, y, f, hz = S.horizonY;
+    if (q) { g.strokeStyle = 'rgba(70,40,40,.75)'; g.lineWidth = 2; g.lineCap = 'round'; for (i = 0; i < 7; i++) { x = q.x + Math.abs(i - 3) * b * 0.16; y = q.y + (i - 3) * b * 0.07; f = Math.sin(t * 9 + i) * 4; g.beginPath(); g.moveTo(x - 7, y - f); g.lineTo(x, y); g.lineTo(x + 7, y - f); g.stroke(); } }
+    if (X.bow > 0) { g.lineWidth = Math.max(2.5, b * 0.026); ['#F26D7D', '#F59A4C', '#F7D24A', '#7CC47F', '#6FB7E8', '#B88AE0'].forEach(function (c2, n) { g.strokeStyle = c2; g.globalAlpha = 0.5 * Math.min(1, X.bow, (6 - X.bow) * 2); g.beginPath(); g.arc(X.bx, hz + H * 0.03, b * 1.15 - n * g.lineWidth, Math.PI * 1.04, Math.PI * 1.96); g.stroke(); }); g.globalAlpha = 1; }
+    q = X.storm;
+    if (q) { g.globalAlpha = Math.min(1, q.t * 2, (7.5 - q.t) * 0.8); g.fillStyle = '#8E86A0'; [[-0.28, 0.08, 0.26, 0.15], [0, -0.04, 0.32, 0.2], [0.28, 0.08, 0.24, 0.14]].forEach(function (e) { g.beginPath(); g.ellipse(q.x + q.w * e[0], q.y + q.w * e[1], q.w * e[2], q.w * e[3], 0, 0, 7); g.fill(); }); g.globalAlpha = 1; }
+    if (X.flash > 0) { g.fillStyle = 'rgba(255,255,240,' + X.flash * 1.6 + ')'; g.fillRect(0, 0, W, hz); }
+  }
+  function sxFront(g, dt, t) {
+    var X = S.x, b = X.b, M2 = X.mound, C = X.crown, P = S.pond, q, i, j, a, x, y, e;
+    for (i = 0; i < 3; i++) { x = C.x + (i - 1) * C.rx * 0.5; y = C.y + C.ry * 0.9; g.strokeStyle = '#6B5A3A'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - b * 0.07); g.lineTo(x, y); g.stroke(); g.fillStyle = '#C9B06A'; g.beginPath(); g.ellipse(x, y + b * 0.04, b * 0.05, b * 0.06, 0, 0, 7); g.fill(); g.fillStyle = '#6B5A3A'; g.beginPath(); g.arc(x, y + b * 0.07, 2, 0, 7); g.fill(); }      // weaver nests hang in the acacia
+    if (X.weav > 0) { e = Math.sin(Math.min(1, (2.8 - X.weav) / 2.8) * Math.PI); for (i = 0; i < 6; i++) { a = i * 1.05 + t * 1.5; xBird(g, C.x + (i % 3 - 1) * C.rx * 0.5 + Math.cos(a) * b * 0.55 * e, C.y + C.ry * 0.9 + Math.sin(a) * b * 0.3 * e - b * 0.25 * e, Math.max(6, b * 0.07), Math.cos(a) > 0 ? -1 : 1, '#F2C14E', '#3A2A1C', Math.sin(t * 30 + i)); } }
+    if (X.ter > 0) { g.fillStyle = '#5E3A1E'; g.globalAlpha = Math.min(1, X.ter); for (i = 0; i < 14; i++) { a = i * 2.4 + t * (0.6 + (i % 3) * 0.2); g.beginPath(); g.ellipse(M2.x + Math.sin(a) * M2.w * (0.14 + (i % 4) * 0.08), M2.y - M2.h * (0.06 + ((i * 37) % 80) / 100) + Math.cos(a * 1.3) * 3, 2.2, 1.4, a, 0, 7); g.fill(); } g.globalAlpha = 1; }
+    for (i = 0; i < 2; i++) { x = P.cx + Math.sin(t * 0.7 + i * 3) * P.rx * 0.6; y = P.cy - H * 0.03 + Math.cos(t * 1.1 + i * 2) * H * 0.012; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 5, y - 2 - Math.sin(t * 40) * 2); g.lineTo(x + 5, y - 2 + Math.sin(t * 40) * 2); g.stroke(); g.strokeStyle = '#3C7FA8'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x + 5, y); g.stroke(); }      // dragonflies over the waterhole
+    q = X.frog; if (q) { x = q.x0 + (q.x1 - q.x0) * q.k; y = q.y - Math.sin(q.k * Math.PI) * b * 0.3; g.fillStyle = '#5E9A43'; g.beginPath(); g.ellipse(x, y, 6, 4, 0, 0, 7); g.fill(); g.beginPath(); g.arc(x + (q.x1 > q.x0 ? 4 : -4), y - 3, 2.6, 0, 7); g.fill(); }
+    X.devils.forEach(function (d) { g.strokeStyle = 'rgba(233,211,160,' + 0.6 * Math.min(1, d.t * 3, (3.2 - d.t) * 2) + ')'; g.lineWidth = 2.5; for (j = 0; j < 7; j++) { g.beginPath(); g.ellipse(d.x + Math.sin(t * 9 + j * 0.9) * (2 + j * 1.2), d.y - 4 - j * b * 0.055, 4 + j * 2.4, 2.4 + j * 0.3, 0, 0, 7); g.stroke(); } });
+    fxDraw(X, dt, t);
+  }
+
+  /* the desert */
+  function dxInit() { var X = DS.x = xNew(); X.tw = null; X.twT = rnd(10, 20); X.vis = null; X.liz = null; X.fruit = null; X.toad = null; X.star = null; X.shadow = null; }
+  function dxTick(dt) {
+    var X = DS.x, q;
+    q = X.tw;
+    if (q) { q.x += q.dir * W * 0.1 * dt; q.a += q.dir * 5 * dt; q.vz -= 500 * dt; q.z += q.vz * dt; if (q.z < 0) { q.z = 0; q.vz = rnd(60, 130); dsDust(q.x, q.y); } if (q.x < -40 || q.x > W + 40) X.tw = null; }      // a tumbleweed bowls across now and then
+    else { X.twT -= dt; if (X.twT < 0) { X.twT = rnd(30, 55); q = Math.random() < 0.5 ? 1 : -1; X.tw = { x: q > 0 ? -30 : W + 30, y: H * rnd(0.72, 0.8), z: 0, vz: 80, a: 0, dir: q }; } }
+    if (X.vis) { X.vis.t -= dt; if (X.vis.t < 0) X.vis = null; }
+    if (X.liz) { X.liz.k += dt / 1.4; if (X.liz.k >= 1) X.liz = null; }
+    q = X.fruit; if (q) { q.life -= dt; if (q.y < q.gy) { q.vy += 600 * dt; q.y = Math.min(q.gy, q.y + q.vy * dt); if (q.y >= q.gy) fxNote(X, q.x, q.y - 14, 'plop!'); } else { q.x += q.vx * dt; q.vx *= 1 - Math.min(1, dt * 2); } if (q.life < 0) X.fruit = null; }
+    if (X.star) { X.star.k += dt / 0.8; if (X.star.k >= 1) X.star = null; }
+    if (X.shadow) { X.shadow.x += W * 0.5 * dt; if (X.shadow.x > W + 90) X.shadow = null; }
+    if (X.toad) { X.toad.t -= dt; if (X.toad.t < 0) X.toad = null; }
+  }
+  function desertTap(x, y) {
+    var X = DS.x, b = DS.base, SG = DS.sag, MQ = DS.mesq, RK = DS.rock, OC = DS.oco, PR = DS.pear, AN = DS.ants, night = DS.night, i, q, d, u;
+    q = X.tw; if (q && Math.hypot(x - q.x, y - (q.y - b * 0.14 - q.z)) < b * 0.28) { q.vz = 260; return 'tumbleweed'; }
+    if (Math.abs(x - SG.x) < SG.w * 2 && y > SG.top - 14 && y < SG.by) { X.vis = { kind: night ? 'bat' : 'bees', x: SG.x, y: SG.top - 6, t: 4.5 }; fxNote(X, SG.x, SG.top - 28, night ? 'flutter flutter' : 'bzzzz', '#FFF3B0'); return 'saguaro'; }      // bees by day and a nectar bat by night come to the cactus flowers
+    if (Math.abs(x - OC.x) < b * 0.42 && y > OC.by - OC.h * 1.1 && y < OC.by) { X.vis = { kind: night ? 'moth' : 'hum', x: OC.x + b * 0.2, y: OC.by - OC.h * 0.98, t: 4.5 }; return 'ocotillo'; }      // a hummingbird at the red flowers
+    if (Math.pow((x - MQ.x) / (MQ.w * 0.5), 2) + Math.pow((y - (MQ.by - MQ.h * 0.72)) / (MQ.h * 0.36), 2) < 1) { for (i = 0; i < 5; i++) fxBit(X, 1, x + rnd(-24, 24), y + rnd(0, 12), rnd(-20, 20), 0, 2.4, 1.6, '#B58A4C').fl = MQ.by + H * rnd(0.03, 0.06); fxNote(X, MQ.x, MQ.by - MQ.h - 6, night ? 'chirp chirp' : 'zzzzzt!', '#FFF3B0'); return 'mesquite'; }
+    if (Math.abs(x - RK.x) < RK.w * 0.55 && y > RK.y - RK.h * 1.15 && y < RK.y + 4) { if (!X.liz) X.liz = { k: 0 }; return 'rock'; }
+    if (Math.hypot(x - PR.x, y - (PR.y - b * 0.2)) < b * 0.36) { if (!X.fruit) X.fruit = { x: PR.x - b * 0.22, y: PR.y - b * 0.34, gy: PR.y + b * 0.06, vy: 0, vx: -46, life: 8 }; return 'pear'; }
+    u = cl(((x - AN.x0) * (AN.x1 - AN.x0) + (y - AN.y0) * (AN.y1 - AN.y0)) / (Math.pow(AN.x1 - AN.x0, 2) + Math.pow(AN.y1 - AN.y0, 2)), 0, 1); d = Math.hypot(x - AN.x0 - u * (AN.x1 - AN.x0), y - AN.y0 - u * (AN.y1 - AN.y0));
+    if (d < 14) { for (i = 0; i < 10; i++) fxBit(X, 1, x + rnd(-8, 8), y + rnd(-6, 6), rnd(-70, 70), -rnd(10, 40), 1.3, 0.7, '#4A2E1C').fl = y + rnd(4, 14); return 'ants'; }
+    q = DS.crater; if (Math.hypot(x - q.x, (y - q.y) * 1.6) < b * 0.3) { for (i = 0; i < 9; i++) fxBit(X, 1, q.x + rnd(-6, 6), q.y, rnd(-60, 60), -rnd(60, 150), 1.8, 0.9, '#E9D3A0').fl = q.y + rnd(0, 10); fxNote(X, q.x, q.y - 22, 'flick!'); return 'pit'; }      // something under the sand flicks it out
+    q = DS.mound; if (Math.hypot(x - q.x, (y - q.y) * 1.6) < b * 0.28) { dsDust(q.x, q.y); dsDust(q.x, q.y); fxNote(X, q.x, q.y - 20, night ? 'thump-thump!' : 'zzz'); return 'mound'; }
+    if (y < dsTop(x) - H * 0.04 && y < H * 0.42) {
+      if (night) { X.star = { x: cl(x, W * 0.15, W * 0.85), y: Math.min(y, H * 0.25), k: 0, dir: x > W / 2 ? -1 : 1 }; DS.howl = tNow; }
+      else { X.shadow = { x: -90 }; fxNote(X, cl(x, 70, W - 70), Math.max(34, y), 'keee-arr!'); DS.alarm = { t: tNow, x: x }; }      // a hawk goes over, and everyone runs
+      return 'sky';
+    }
+    if (DS.wet > 0.12) { washPath(ctx, 1); if (ctx.isPointInPath(x * DPR, y * DPR)) { X.toad = { x: x, y: y, t: 2.6 }; fxNote(X, x, y - 22, 'braaap!', '#E8F1D8'); return 'wash'; } }      // after rain, toads come up out of the mud
+    if (y > dsTop(x) + 6) { dsStamp('poke', x, y, 0, 1, 5, 0); return 'sand'; }
+    return 'far';
+  }
+  function dxBack(g, t) {
+    var X = DS.x, q = X.shadow;
+    if (X.star && DS.nk > 0.3) xStar(g, X.star, DS.nk);
+    if (q) { g.fillStyle = 'rgba(60,40,30,.2)'; g.beginPath(); g.ellipse(q.x, H * 0.74 + Math.sin(q.x * 0.01) * 10, DS.base * 0.5, DS.base * 0.12, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(q.x - DS.base * 0.1, H * 0.74 + Math.sin(q.x * 0.01) * 10, DS.base * 0.14, DS.base * 0.3, 0.3, 0, 7); g.fill(); }
+  }
+  function dxFront(g, dt, t) {
+    var X = DS.x, b = DS.base, RK = DS.rock, q, i, j, x, y, e, a, s;
+    q = X.fruit; if (q) { g.globalAlpha = Math.min(1, q.life); g.fillStyle = '#C73E5A'; g.beginPath(); g.ellipse(q.x, q.y - 5, 5, 6.5, 0.3, 0, 7); g.fill(); g.globalAlpha = 1; }
+    q = X.liz; if (q) { x = RK.x - RK.w * 0.42 + (DS.crack.x - RK.x + RK.w * 0.42) * q.k; y = RK.y - RK.h * (0.5 + 0.5 * Math.sin(Math.min(1, q.k * 1.15) * Math.PI)) - 2; g.strokeStyle = '#6E8A4E'; g.lineCap = 'round'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x + 7, y - 1); g.stroke(); g.lineWidth = 2; g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x - 19, y + 2 + Math.sin(t * 30) * 2); g.moveTo(x - 3, y); g.lineTo(x - 6, y + 5 * Math.sin(t * 30)); g.moveTo(x + 3, y); g.lineTo(x + 6, y - 5 * Math.sin(t * 30)); g.stroke(); g.fillStyle = '#6E8A4E'; g.beginPath(); g.arc(x + 9, y - 1.5, 3, 0, 7); g.fill(); }      // a lizard runs over the rock and into the crack
+    q = X.vis;
+    if (q) {
+      e = Math.max(0, Math.min(1, q.t / 0.5, (4.5 - q.t) / 0.5));
+      if (q.kind === 'bees') for (i = 0; i < 4; i++) xBee(g, q.x + Math.cos(t * (2 + i * 0.4) + i * 1.6) * b * 0.3 * e, q.y - b * 0.06 + Math.sin(t * (3 + i * 0.5) + i) * b * 0.12, t);
+      else if (q.kind === 'hum') { x = q.x + b * 0.1 + Math.sin(t * 2.2) * 4 + (1 - e) * b * 1.2; y = q.y + Math.cos(t * 3.1) * 3 - (1 - e) * b * 0.5; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(x + 1, y - 4, 7, 2 + Math.abs(Math.sin(t * 60)) * 4, -0.3, 0, 7); g.fill(); g.fillStyle = '#3F9E6E'; g.beginPath(); g.ellipse(x, y, 6.5, 3.6, -0.25, 0, 7); g.fill(); g.fillStyle = '#C73E5A'; g.beginPath(); g.arc(x - 4.5, y + 0.5, 2.6, 0, 7); g.fill(); g.strokeStyle = '#2A2019'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 6.5, y); g.lineTo(x - 15, y + 1.5); g.stroke(); }
+      else { x = q.x + Math.sin(t * 2.4) * b * 0.22 * e + (1 - e) * b; y = q.y - b * 0.1 + Math.cos(t * 3.3) * b * 0.08 - (1 - e) * b * 0.4; a = Math.sin(t * 24) * (q.kind === 'bat' ? 7 : 4); s = q.kind === 'bat' ? 1 : 0.6; g.fillStyle = q.kind === 'bat' ? '#4A3B52' : '#EFE6D8'; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 13 * s, y - a); g.lineTo(x - 8 * s, y + 4 * s); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 13 * s, y - a); g.lineTo(x + 8 * s, y + 4 * s); g.closePath(); g.fill(); g.beginPath(); g.ellipse(x, y, 3.4 * s, 4.6 * s, 0, 0, 7); g.fill(); }
+    }
+    q = X.tw; if (q) { g.save(); g.translate(q.x, q.y - b * 0.14 - q.z); g.rotate(q.a); g.strokeStyle = nmix('#B08A54', DS.nk); g.lineWidth = 1.8; for (j = 0; j < 6; j++) { g.beginPath(); g.ellipse(0, 0, b * 0.14, b * (0.05 + j * 0.015), j * 0.55, 0, 7); g.stroke(); } g.restore(); }
+    q = X.toad; if (q) { e = Math.max(0, Math.min(1, q.t / 0.25, (2.6 - q.t) / 0.25)); g.fillStyle = '#7A8A4A'; g.beginPath(); g.ellipse(q.x, q.y - 4 * e, 9 * e, 6 * e * (1 + 0.15 * Math.sin(t * 14)), 0, 0, 7); g.fill(); g.fillStyle = '#F4E6A8'; g.beginPath(); g.arc(q.x - 4, q.y - 9 * e, 2.4 * e, 0, 7); g.arc(q.x + 4, q.y - 9 * e, 2.4 * e, 0, 7); g.fill(); g.fillStyle = '#2A2019'; g.beginPath(); g.arc(q.x - 4, q.y - 9 * e, 1, 0, 7); g.arc(q.x + 4, q.y - 9 * e, 1, 0, 7); g.fill(); }
+    fxDraw(X, dt, t);
+  }
+
   /* ---------------- the savannah ---------------- */
   var LANE_S = [0.72, 0.86, 1, 1];                    // far plain, middle plain, near grass, the bare earth at the very front
   var LANE_OF = { herd: 0, browse: 1, spray: 1, strut: 1, wallow: 1, sentry: 1, lounge: 1, prowl: 2, cub: 2, sprint: 2, hop: 2, roll: 3 };
@@ -3942,6 +4183,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   function leafFall(x, y) { S.bits.push({ k: 2, x: x, y: y, vx: (Math.random() - 0.5) * 20, vy: 14 + Math.random() * 16, r: 4 + Math.random() * 3, life: 2.2, ph: Math.random() * 6 }); }
   /* The herd is one thing: it grazes, wanders, and bolts when a cheetah runs. Every zebra and wildebeest keeps its own place in it. */
   function herdStep(dt) {
+    sxTick(dt);
     var h = S.herd; h.timer -= dt;
     if (S.spook > 0) { S.spook -= dt; h.state = 'run'; if (S.spook <= 0) { h.state = 'graze'; h.timer = 5 + Math.random() * 5; } }
     else if (h.timer < 0) {
@@ -5078,6 +5320,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   }
   /* Things that belong to the whole desert rather than to one animal: the weather, the wind, the herd. */
   function desertTick(dt) {
+    dxTick(dt);
     DS.rainT -= dt; if (DS.rainT < 0) dsRain();
     if (DS.rain > 0) {
       DS.rain -= dt;
@@ -6255,7 +6498,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   function buildScene() {
     DPR = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight; U = Math.min(W, H);
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-    buildReef(); buildForest(); buildArctic(); buildSavannah(); buildYard(); buildMount(); buildDesert(); buildFarm(); buildRiver(); buildAus(); buildShop();
+    buildReef(); buildForest(); buildArctic(); buildSavannah(); buildYard(); buildMount(); buildDesert(); buildFarm(); buildRiver(); buildAus(); buildShop(); yxInit(); sxInit(); dxInit();
     creatures.forEach(function (c) { c.state = null; seat(c); });
   }
 
@@ -6914,6 +7157,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     if (dt > 0.03) { if (++slow > 90) lowPower = true; } else if (slow > 0) slow--;
     var t = tNow, i, b;
     if (here === 'savannah') herdStep(dt);
+    if (here === 'yard') yxTick(dt);
     if (here === 'yard') Y.lidTo = 0;
     if (here === 'mount') mountTick(dt);
     if (here === 'desert') desertTick(dt);
@@ -7116,6 +7360,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       DS.nk += ((DS.night ? 1 : 0) - DS.nk) * Math.min(1, dt * 1.6); if (Math.abs((DS.night ? 1 : 0) - DS.nk) < 0.004) DS.nk = DS.night ? 1 : 0;
       if (DS.nk < 1) blit(DS.layers.day);
       if (DS.nk > 0) { ctx.globalAlpha = DS.nk; blit(DS.layers.night); ctx.globalAlpha = 1; }
+      dxBack(ctx, t);
       var dnk = DS.nk, db = DS.base, dj, dq, dtp, rk = dsRainK(), AN2 = DS.ants, CL2 = DS.cloud;
       ctx.lineCap = 'round';
       if (DS.wet > 0.01) {                               // water runs in the wash after rain
@@ -7186,6 +7431,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
         for (i = DS.drops.length - 1; i >= 0; i--) { b = DS.drops[i]; b.y += H * 2.4 * dt; b.x -= H * 0.5 * dt; if (b.y >= b.to) { if (Math.random() < 0.3) DS.rings.push({ x: b.x, y: b.to, r: 2, life: 0.5 }); DS.drops.splice(i, 1); continue; } ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + 4, b.y - 18); }
         ctx.stroke();
       } else if (DS.drops.length) DS.drops = [];
+      dxFront(ctx, dt, t);
     } else if (here === 'mount') {
       M.wk += ((M.winter ? 1 : 0) - M.wk) * Math.min(1, dt * 1.6); if (Math.abs((M.winter ? 1 : 0) - M.wk) < 0.004) M.wk = M.winter ? 1 : 0;
       if (M.wk < 1) blit(M.layers.summer);
@@ -7249,6 +7495,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       Y.nk += ((Y.night ? 1 : 0) - Y.nk) * Math.min(1, dt * 1.6); if (Math.abs((Y.night ? 1 : 0) - Y.nk) < 0.004) Y.nk = Y.night ? 1 : 0;
       if (Y.nk < 1) blit(Y.layers.day);
       if (Y.nk > 0) { ctx.globalAlpha = Y.nk; blit(Y.layers.night); ctx.globalAlpha = 1; }
+      yxBack(ctx, dt, t);
       Y.lid += (Y.lidTo - Y.lid) * Math.min(1, dt * 7);
       var BN = Y.bin, nk = Y.nk;
       ctx.save(); ctx.translate(BN.x + BN.w * 0.5, BN.y - BN.h); ctx.rotate(Y.lid * 1.15);
@@ -7298,8 +7545,10 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
         ctx.globalAlpha = Math.min(1, b.life); ctx.strokeStyle = 'rgba(20,30,70,.6)'; ctx.fillStyle = '#FFF3C4'; ctx.strokeText('hoo', b.x, b.y); ctx.fillText('hoo', b.x, b.y);
       }
       ctx.globalAlpha = 1; ctx.textAlign = 'start';
+      yxFront(ctx, dt, t);
     } else if (here === 'savannah') {
       blit(S.layers.bg);
+      sxSky(ctx, t);
       each(t, function (c) { return c.kind === 'circle'; });
       each(t, function (c) { return c.lane === 0; });
       blit(S.layers.mid);
@@ -7342,6 +7591,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
         ctx.stroke();
       }
       ctx.restore(); ctx.globalAlpha = 1;
+      sxFront(ctx, dt, t);
     } else {
       F.nk += ((F.night ? 1 : 0) - F.nk) * Math.min(1, dt * 1.6); if (Math.abs((F.night ? 1 : 0) - F.nk) < 0.004) F.nk = F.night ? 1 : 0;
       if (F.nk < 1) blit(F.layers.back);
@@ -7402,8 +7652,9 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     }
     if (here === 'reef') reefTap(ev.clientX, ev.clientY);
     else if (here === 'arctic') arcticTap(ev.clientX, ev.clientY);
-    else if (here === 'savannah') { if (Math.pow((ev.clientX - S.pond.cx) / S.pond.rx, 2) + Math.pow((ev.clientY - S.pond.cy) / S.pond.ry, 2) < 1) S.rip.push({ x: ev.clientX, r: 4, life: 1 }); else if (ev.clientY > S.horizonY) dust(ev.clientX, ev.clientY, 4); }
-    else if (here === 'desert') { if (ev.clientY > dsTop(ev.clientX) + 6) dsStamp('poke', ev.clientX, ev.clientY, 0, 1, 5, 0); }
+    else if (here === 'savannah') savTap(ev.clientX, ev.clientY);
+    else if (here === 'desert') desertTap(ev.clientX, ev.clientY);
+    else if (here === 'yard') yardTap(ev.clientX, ev.clientY);
     else if (here === 'farm') farmTap(ev.clientX, ev.clientY);
     else if (here === 'river') riverTap(ev.clientX, ev.clientY);
     else if (here === 'aus') ausTap(ev.clientX, ev.clientY);
@@ -7469,10 +7720,74 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       b.addEventListener('click', function () { $('placepanel').hidden = true; if (tank.on) { fadeTo(p); armCycle(); } else goTo(p); });
       li.appendChild(b); ul.appendChild(li);
     });
-    $('placepanel').hidden = false; $('tankexit').hidden = true; $('tankplaces').hidden = true;
+    $('placepanel').hidden = false; $('tankexit').hidden = true; $('tankplaces').hidden = true; $('tanktips').hidden = true;
   }
   $('places').addEventListener('click', openPlaces); $('tankplaces').addEventListener('click', openPlaces);
   $('placeclose').addEventListener('click', function () { $('placepanel').hidden = true; });
+  /* ---------------- things to try: what answers a tap in each place, who lives there, and what the animals do together ---------------- */
+  var DN = ['The sun or the moon', 'Changes day to night, and the night animals wake up.'];
+  var GUIDE = {
+    reef: { taps: [['The giant clam', 'It snaps shut, then slowly opens again.'], ['The anemone', 'The little clownfish hides inside.'], ['The Christmas tree worms', 'They pop back into their holes.'], ['The garden eels', 'They duck down into the sand.'], ['The weedy rock', 'Give it a shake. The octopus hides in the hole here.', [9]], ['The top of the water', 'A pinch of food falls, and the fish come up to eat.'], ['Open water', 'A stream of bubbles. The seal loves to pop them.', [4]], ['The sand', 'A puff of sand.']],
+      who: { 1: ['Swims in a line with other angelfish, nibbles at the coral, and comes up for food.', 'Angelfish keep together, the first one leading.', { 8: 'It bolts for the coral when the shark comes.' }], 2: ['Pulses gently up and down.'], 3: ['Hangs nose-down and sings, blows a net of bubbles round the little fish, and goes up to breathe.'], 4: ['Does rolls just for fun, pops bubbles with its nose, and goes up to breathe.'], 5: ['Scuttles sideways, waves a claw, and buries itself in the sand.'], 6: ['Pokes into holes looking for food, and goes up to breathe.'], 7: ['Clings to the rock eating weed, swims up for air, and sneezes: "achoo!"'], 8: ['Patrols the reef, and the little fish scatter.', null, { 9: 'The octopus squirts ink and shoots away.' }], 9: ['Crawls about, squeezes into its hole in the rock, and peeps out.', null, { 8: 'It squirts ink and shoots away from the shark.' }], 10: ['Munches seagrass, has a nap, and goes up to breathe.'], 11: ['Holds a stem with its tail, then lets go and bobs along to the next one.', 'Two seahorses circle each other in a dance.'], 12: ['Tap it and it blows itself up into a prickly ball.'] } },
+    forest: { taps: [['A bunch of fruit', 'A fruit drops, and whoever is nearest comes for the rest.'], ['A flower', 'A hummingbird comes to feed.'], ['The big leaf', 'It dips, and anything sitting on it jumps.'], ['A vine', 'It swings. The monkey rides it across the gap.', [17]], ['The bromeliad', 'A splash in its little pool. The dart frog keeps its tadpoles there.', [19]], ['The ants', 'The leafcutter ants scatter, then line up again.'], ['The stream', 'A splash. The jaguar fishes here.', [22]], ['The "Make it rain" button', 'Down comes the rain, and everyone takes cover.'], DN],
+      who: { 13: ['Flies across the forest and shouts "RAAK!"', 'Two macaws fly as a pair.'], 14: ['Throws a berry up and catches it, and sleeps in the hole in the tree.'], 15: ['Flutters about, then sits slowly opening and closing its wings. It hides under a leaf when it rains.'], 16: ['Naps, munches leaves, has a scratch, and once in a long while climbs all the way down to the ground.'], 17: ['Leaps from branch to branch and swings across on a vine.', null, { 22: 'It shrieks an alarm when the jaguar is underneath.', 21: 'It shrieks when the snake is on its branch.' }], 18: ['Sleeps tucked up on a leaf all day. At night it calls, and catches flies with its tongue.'], 19: ['Calls, and climbs up to the pool in the bromeliad where its tadpoles are.', null, { 22: 'The jaguar takes one sniff and backs away.' }], 20: ['Bobs its head, and runs on its back legs.'], 21: ['Night: flicks its tongue, and strikes quick as a blink.'], 22: ['Roars, naps, and hooks at fish in the stream with a paw.', null, { 19: 'One sniff of the poison frog is enough.' }] } },
+    arctic: { taps: [['A lemming hole', 'A lemming runs to the next hole. The fox and the snowy owl go after it.', [24, 32]], ['The ice floe', 'It tips. "Whoa!"'], ['A snowy hummock', 'The snow slides off, and anyone sitting on it takes off.'], ['The sea', 'Little fish jump. The tern and the puffin cannot resist them.', [33, 28]], ['The snow', 'A puff of snow.'], ['The night sky', 'The northern lights flare up.'], DN],
+      who: { 23: ['Rears up for a better sniff, rolls in the snow, and dives in for a swim.'], 24: ['Listens, then pounces nose-first into the snow. It chases lemmings too.', null, { 23: 'It trails after the bear, hoping for scraps.' }], 25: ['Stands on tiptoe to see further, and digs in the snow.', 'Two hares stand up on their back legs and box.'], 26: ['Paws the snow away to graze, and stamps at anyone who comes too close.', 'Two muskoxen crash heads, by day.'], 27: ['Hauls out on the ice, slides back in, and feels along the sea bed for clams.'], 28: ['Plunges in and "flies" under the water after little fish.'], 29: ['Comes up to breathe with its tusk in the air.', 'Two narwhals lift their heads out of the water and cross tusks: "clack! clack!"'], 30: ['Blows a ring of bubbles, watches it, then swims through.'], 31: ['Leaps right out of the water, and stands on its tail to look about.'], 32: ['Swoops when a lemming runs. Tap a lemming hole to send one out.'], 33: ['Hovers over the water and dives for fish. It dives at the head of anyone who walks under it.'] } },
+    savannah: { taps: [['The acacia tree', 'Weaver birds burst out of their nests: "cheep cheep!"'], ['The sky', 'A rain cloud drifts over with a rumble, and leaves a rainbow.'], ['The far plain', 'A fright! The zebras and wildebeest gallop.', [38, 47]], ['The termite mound', 'Termites pour out.'], ['The waterhole', 'Ripples, and a frog jumps: "plop!"'], ['A burrow', 'A puff of dust: "pop!"'], ['The ground', 'A dust devil whirls away.']],
+      who: { 34: ['Prowls, then stops and roars.', null, { 35: 'The cub stays close to it.' }], 35: ['Trots, crouches, wiggles and pounces, and sometimes tumbles right over.', null, { 34: 'It stays close to the lion.' }], 36: ['Strolls, crouches, then runs flat out across the plain.'], 37: ['Walks to the acacia tree and stretches up for leaves.'], 38: ['Keeps its place in the herd.', 'More zebras make a bigger herd.', { 47: 'Zebras and wildebeest travel in one herd.' }], 39: ['Goes to the waterhole and showers itself with its trunk.'], 40: ['Lurks low in the waterhole, then rises and yawns.'], 41: ['Pops out of a burrow, looks about, and ducks back down.'], 42: ['Struts with a bobbing neck, pecks, and now and then dashes off.'], 43: ['Wheels round and round, high up.'], 44: ['Flies from perch to perch.'], 45: ['Lies flopped over a branch with its tail swinging, and has the odd long stretch.'], 46: ['Pushes its ball along, and the ball really turns.'], 47: ['Keeps its place in the herd.', 'More wildebeest make a bigger herd.', { 38: 'Zebras and wildebeest travel in one herd.' }] } },
+    yard: { taps: [['The sprinkler', 'It sprays the lawn, with a little rainbow.'], ['The bird feeder', 'Seed spills, and the sparrows hop over to eat it.'], ['The bird bath', 'A splash, and a sparrow comes for a bath.'], ['A flower', 'Petals fly, and a bee comes.'], ['The fence', 'The dog next door looks over: "woof!"'], ['The shed door', '"Creak!" It opens. Look inside at night.'], ['The shed lamp', 'On and off. At night, moths come to it.'], ['The green bin', '"Clunk!" The lid flips up.'], ['A chipmunk hole', 'A worm wiggles up.'], ['The string of lights', 'They twinkle.'], ['The tower', 'A light runs up it. At night it changes colour.'], ['The tree', 'Leaves and an acorn fall.'], ['The lawn', 'Dandelion fluff by day, fireflies at night.'], ['The sky', 'A puff of cloud by day, a shooting star at night.'], DN],
+      who: { 48: ['Hop, hop, listen, then heaves a worm out of the lawn.'], 49: ['Comes to the bird feeder.'], 50: ['Comes to the bird bath.'], 51: ['Darts between the feeder and the bath.'], 52: ['Runs along the fence, up the tree, and down to the lawn to dig.'], 53: ['Dash, freeze, dash, then down one burrow and up the other.'], 54: ['A few hops, then a good nibble.'], 55: ['Flits from flower to flower.'], 56: ['Night: climbs down from its hollow, goes over to the green bin, and climbs in.'], 57: ['Night: waddles, stamps, lifts its tail, and... phew!'], 58: ['Night: ambles about, and drops flat on its back when there is a fright.'], 59: ['Night: swoops all over the sky.'], 60: ['Night: sits a long while, and hoots.'], 61: ['Night: drifts about, blinking.'] } },
+    mount: { taps: [['The train or its bridge', '"Toot toot!" Or it calls the train, if there is none.'], ['A cloud', 'It rains in summer and snows in winter.'], ['The waterfall', 'A splash and a rainbow in summer. Icicles tinkle in winter.'], ['A fir tree', 'Cones drop in summer. Snow dumps off in winter.'], ['The mountainside', 'A rock clatters down, or a snowball in winter. It gives the animals a fright.'], ['The sky', 'Shout "hello!" and the mountains echo it back.'], ['The meadow', 'Plant a flower in summer. In winter, three taps build a snowman.'], ['The lake', 'A trout jumps in summer. The ice cracks in winter.'], ['The den, the stump, the berry bush', 'Somebody is in each one.'], ['The sun', 'Changes summer to winter.']],
+      who: { 62: ['Leaps sure-footed from ledge to ledge.'], 63: ['Grazes on the meadow.', 'Two rams rear up and crash heads: "CRACK!"'], 64: ['Gathers plants for its haypile. In winter it pops in and out of the snow.'], 65: ['Sunbathes on its rock, and whistles when there is danger about.'], 66: ['Circles round and round on the rising air, then drops like a stone.'], 67: ['Hovers, plunges feet first, and carries a fish home.'], 68: ['Raids the berry bush and flies off with a snack.', null, { 71: 'It takes a ride on the elk.' }], 69: ['Digs for roots, strips the berry bush, and has a good scratch on a tree. It sleeps in the den all winter.'], 70: ['Tumbles about, and goes straight up a tree at any fright.', 'Two cubs wrestle.', { 69: 'It tags along behind the grizzly.', 65: 'Up the tree it goes when the marmot whistles.' }], 71: ['Wanders the meadow, then throws its head back and bugles.'], 72: ['Trots, sits, and howls.', 'When one wolf howls, the others join in.'], 73: ['Wades out, puts its whole head under, and comes up with a mouthful.'], 74: ['Gnaws a stick, swims it home to the lodge, and slaps its tail at a fright.'], 75: ['Down the slide, splash, and round again.'] } },
+    desert: { taps: [['The cloud', 'It brings the rain, which washes all the tracks away.'], ['The tall cactus', 'Bees come to its flowers by day, and a bat at night.'], ['The ocotillo, the spiky bush with red tips', 'A hummingbird comes to feed. At night, a moth.'], ['The mesquite tree', 'Pods fall, and a cicada buzzes.'], ['The big rock', 'A lizard runs over it and into the crack.'], ['The prickly pear', 'A fruit drops: "plop!"'], ['A tumbleweed', 'Tap it as it rolls by and it bounces high.'], ['The ant trail', 'The ants scatter.'], ['The little pit in the sand', '"Flick!" Something under the sand throws it out.'], ['The kangaroo rat\u2019s mound', 'At night: "thump-thump!"'], ['The sky', 'By day a hawk goes over and everyone takes cover. At night, a shooting star, and the coyotes howl.', [83]], ['The wash, after rain', 'A toad pops up: "braaap!"'], ['The sand', 'Your finger leaves a mark.'], DN],
+      who: { 76: ['Runs, brakes, and flicks its tail up. It leaves tracks in the sand.', null, { 77: 'It hops about in front of the rattlesnake, just out of reach.' }], 77: ['Night: winds sideways across the sand, and lies in wait.', null, { 78: 'It lunges at the kangaroo rat, and misses.' }], 78: ['Night: fills its cheek pouches with seeds.', null, { 77: 'It jumps straight up and kicks sand at the snake.' }], 79: ['Sits out the heat with its ears up, and zigzags away from trouble.'], 80: ['Plods along, pulls itself in tight at a fright, and has a long drink when it rains.'], 81: ['Lumbers along, tasting the air with its tongue.'], 82: ['Sits by the ant trail licking up ants, and flattens itself against the sand.'], 83: ['Trots about, and does a high, stiff-legged pounce.', 'When one coyote howls, the rest join in.'], 84: ['Eats prickly pear for lunch.'], 85: ['Scurries across the sand.', 'Quail follow each other nose to tail, and scatter every which way at a fright.'], 86: ['Hangs on the cactus and drums.'], 87: ['Night: a tiny owl that comes out after dark.'], 88: ['Perches on the cactus, and makes a low pass that sends everyone running.', 'One hawk perches on the other one\u2019s back.'], 89: ['Night: scuttles, stops, and lifts its sting. Tap it and it glows.'] } },
+    farm: { taps: [['The nests', 'Pick up the eggs.'], ['The tractor', '"Putt-putt-putt!" Off it goes. The dog chases it and the goat rides on it.', [98, 99]], ['The bell', '"Ding-ding!"'], ['The pump', '"Glug-glug!" It fills the trough.'], ['The hay bales', '"Whump!" The hay flies.'], ['The apple tree', 'Apples drop.'], ['The mud', '"Squelch!" Muddy pigs get hosed down.', [93]], ['The pond', 'The ducks come over.', [92]], ['The weathervane', 'It spins.'], ['The ground', 'A handful of grain. The hens, the rooster and the ducks come running.', [90, 91, 92]], DN],
+      who: { 90: ['Pecks, takes a dust bath, and goes off to her nest to lay an egg.'], 91: ['Struts about, and hops up on the post to crow.'], 92: ['Swims on the pond and tips bottoms-up.', 'Ducks walk in a row.'], 93: ['Roams about and gets muddy.'], 94: ['Grazes, chews, and moos.'], 95: ['Grazes, then gallops.', null, { 96: 'The donkey follows it everywhere.' }], 96: ['Grazes and brays.', null, { 95: 'It goes wherever the horse goes.' }], 97: ['Grazes: "baa!"', null, { 98: 'The dog rounds the flock up.' }], 98: ['Cannot resist chasing the tractor.', null, { 97: 'It runs round and round the sheep until they bunch up.' }], 99: ['Climbs whatever there is to climb, and rides on the tractor.'], 100: ['Curls up on a hay bale, and stalks a mouse: creeps, wiggles, pounces... and misses.'], 101: ['Night: one long silent swoop, low over the yard.'] } },
+    river: { taps: [['The waterfall', '"Whoosh!"'], ['The berry bush', 'Berries fall, and the bear comes for them.', [109]], ['The reeds', 'Dragonflies fly up.'], ['The log', '"Creak!"'], ['A lily pad', 'It bobs.'], ['A fly over the water', 'A fish comes up for it.'], ['A stone on the river bed', 'Turn it over and see who is home.'], ['The water', '"Bloop!" Bubbles.'], ['The sun', 'Changes summer to autumn.']],
+      who: { 102: ['Comes up for flies, and noses under the stones.'], 103: ['Leaps up the falls. Most make it; some have to try again.', null, { 109: 'The bear lunges at it as it leaps.' }], 104: ['Dives all the way to the bottom, and pops up again like a cork.'], 105: ['Dip, dip, dip on a rock, then walks right under the water.'], 106: ['Hangs in the air, then drops like a dart.'], 107: ['Stands perfectly still... then strikes.'], 108: ['Swoops with its talons through the water, and everybody scatters.'], 109: ['Watches from a rock, paws at the water, and eats berries.', null, { 103: 'It lunges at a leaping salmon. So close!' }], 110: ['Climbs out to bask on the log, and plops back in.'], 111: ['Shoots backwards in a puff of silt.'], 112: ['Kicks along underwater from one lily pad to the next.'], 113: ['Cruises slowly along the bottom.'] } },
+    aus: { taps: [['The termite mound', 'Termites pour out, and the echidna and thorny devil come to eat.', [124, 120]], ['The billabong', 'The platypus dives or pops up, and budgies come down to drink.', [123]], ['The ground', 'The emu comes to look.', [115]], ['The gum leaves', 'Leaves fall, the koala wakes to munch, and the birds take off.', [122]], ['The red blossom', 'The cockatoo or the sugar glider comes for it.', [117, 125]], ['The burrow, the log, the tree hollow', 'By day, whoever is asleep inside peeps out.', [126, 127, 125]], ['A wombat\u2019s cube', 'It tumbles over.', [126]], ['The sky', 'Budgies swirl over by day. At night, a shooting star.'], DN],
+      who: { 114: ['Grazes, and the joey pops in and out of the pouch. Tap it to see the joey.', 'Two kangaroos box, ending with a big kick.'], 115: ['Pecks, drums "boom-boom", and comes to look wherever you tap the ground. Three striped chicks follow it.'], 116: ['Laughs "koo-koo-ka-ka-KA!", swoops for a worm and whacks it on the branch.', 'The other kookaburras join in the laugh.', { 119: 'It swoops at the frilled lizard, which stands its ground.' }], 117: ['Raises its crest to screech, dances, and hangs upside down.'], 118: ['Scratches in the leaves, fans its tail right up, and copies the last call it heard.'], 119: ['Basks on a rock, throws its frill open with a hiss, runs on its back legs, and climbs a tree.'], 120: ['Eats ants one tongue-flick at a time, and drinks through its skin at the billabong.'], 121: ['Hops, nibbles, and smiles when you tap it.'], 122: ['Mostly asleep, sometimes munching. Now and then it bottom-shuffles across to the other tree.'], 123: ['Paddles in the billabong and dives.'], 124: ['Waddles to the termite mound, and digs in until only its spines show.'], 125: ['Night: climbs a trunk, glides to the other tree, and licks the red blossom.'], 126: ['Night: grazes, digs, and leaves cube-shaped droppings.', null, { 127: 'It turns its tough rump to the devil.' }], 127: ['Night: gapes its jaws and screeches.', 'Two devils face off, jaw to jaw.'] } },
+    shop: { taps: [['The floor', 'A ball bounces in. The puppy fetches it. At night the cat pats it.', [130, 128]], ['The ball of yarn', 'It rolls and unwinds, and the kitten pounces.', [129]], ['The squeaky duck', '"Squeak!" The puppy grabs it and shakes it.', [130]], ['The pom-pom on the cat tree', 'It swings, and the kitten bats it.', [129]], ['The treat jar', 'A treat drops, and whoever likes it comes to eat.'], ['The fish tank', 'A pinch of food for the goldfish.', [138]], ['The dragon\u2019s tank', 'A cricket hops in, and the dragon catches it.', [139]], ['The bell and the swing', '"Ding!" The cockatiel whistles back.', [137]], ['The hamster wheel and house', 'The hamster runs, or peeps out if it is asleep.', [133]], ['The dust bath', 'Poof! The chinchilla comes for a roll.', [134]], ['The pink igloo', 'By day, the sleeping hedgehog peeps out.', [135]], ['The tunnel and the hay rack', 'The guinea pig and the rabbit come over.', [132, 131]], ['The cat tree', 'It wakes the cat, who comes to scratch.', [128]], ['A lamp, the sign, the sun or moon', 'Opens and closes the shop.']],
+      who: { 128: ['Naps on the cat tree, stretches, washes, and scratches the post. It chatters at flying birds.', null, { 138: 'It sits and stares at the fish, and the fish hides.', 130: 'It hisses at the puppy, and the puppy play-bows.', 135: 'At night it sniffs the hedgehog, and jumps back.' }], 129: ['Pounces on the yarn, bats the pom-pom, chases its tail, and gets the zoomies.'], 130: ['Fetches a ball, shakes the squeaky duck, and barks. Tap it for a bark.', null, { 131: 'When it barks, the rabbit thumps.', 132: 'When it barks, the guinea pig freezes.' }], 131: ['Hops, does a "binky" (a leap with a twist), flops out flat, and nibbles hay.'], 132: ['Scurries, "popcorns", squeals "wheek!", and runs through the tunnel.'], 133: ['When the shop is shut: runs in its wheel, and stuffs its cheeks with seeds.'], 134: ['When the shop is shut: springs between the ledges and rolls in its dust bath.'], 135: ['When the shop is shut: trundles, sprints, and curls into a ball: "huff! huff!"'], 136: ['Flies between the perches, bobs its head, rings the bell, and talks.'], 137: ['Raises its crest and whistles a tune.'], 138: ['Swims, gulps at the top, and eats the food you drop in.'], 139: ['Basks under the lamp, bobs its head, puffs out its beard, and catches crickets.'] } }
+  };
+  function gEl(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function gName(id) { return SHEETS[id] ? SHEETS[id].name : 'animal'; }
+  function gA(name) { return (/^[AEIOU]/.test(name) ? 'an ' : 'a ') + name; }
+  function openGuide() {
+    var G = GUIDE[here] || { taps: [], who: {} }, have = {}, box = $('guidebody'), ids = Object.keys(G.who).map(Number).sort(function (a, b) { return a - b; }), got = 0, ul, n;
+    recsIn(here).forEach(function (r) { (have[r.sheet] = have[r.sheet] || []).push(r); });
+    ids.forEach(function (id) { if (have[id]) got++; });
+    box.textContent = ''; $('guidetitle').textContent = 'Things to try in ' + theWord(here);
+    box.appendChild(gEl('h2', '', 'Things to tap'));
+    ul = gEl('ul'); ul.id = 'guidetaps';
+    G.taps.forEach(function (t) {
+      var li = gEl('li'), need = t[2] && !t[2].some(function (id) { return have[id]; });
+      li.appendChild(gEl('b', '', t[0])); li.appendChild(gEl('span', '', t[1]));
+      if (need) { li.className = 'need'; li.appendChild(gEl('small', '', 'Better with ' + t[2].map(function (id) { return gA(gName(id)); }).join(' or ') + '.')); }
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    box.appendChild(gEl('h2', '', 'Who lives here'));
+    box.appendChild(gEl('p', 'note', got === ids.length ? 'You have coloured every animal in this place.' : 'You have coloured ' + got + ' of the ' + ids.length + ' animals here. The grey ones are still waiting. A star marks something that needs another animal first.'));
+    ul = gEl('ul'); ul.id = 'guidewho';
+    ids.forEach(function (id) {
+      var w = G.who[id], sh = SHEETS[id] || {}, mine = have[id] || [], li = gEl('li', 'gcard' + (mine.length ? '' : ' miss')), pic = gEl('span', 'pic'), im, bb = sh.bbox, tx = gEl('div', 'tx');
+      if (mine.length) { im = document.createElement('img'); im.src = mine[mine.length - 1].img; im.alt = ''; pic.style.background = PLACES[here].stage; pic.appendChild(im); }
+      else if (sh.path && bb) pic.innerHTML = '<svg viewBox="' + (bb[0] - 3) + ' ' + (bb[1] - 3) + ' ' + (bb[2] - bb[0] + 6) + ' ' + (bb[3] - bb[1] + 6) + '" aria-hidden="true"><path d="' + sh.path + '" fill="#D5E0E3" fill-rule="evenodd" stroke="#8AA0A8" stroke-width="1.8" stroke-dasharray="5 4"/></svg>';
+      tx.appendChild(gEl('b', '', sh.name + (mine.length > 1 ? ' \u00d7' + mine.length : ''))); tx.appendChild(gEl('p', '', w[0]));
+      li.appendChild(pic); li.appendChild(tx);
+      if (w[1]) li.appendChild(gEl('div', 'hint' + (mine.length > 1 ? ' got' : ''), w[1] + (mine.length > 1 ? '' : mine.length === 1 ? ' You have one: colour one more.' : ' This needs two of them.')));
+      if (w[2]) Object.keys(w[2]).forEach(function (pid) {
+        var p = have[pid], ok = mine.length && p;
+        li.appendChild(gEl('div', 'hint' + (ok ? ' got' : ''), 'With ' + gA(gName(pid)) + ': ' + w[2][pid] + (ok ? '' : mine.length ? ' You need ' + gA(gName(pid)) + '.' : p ? ' You need this one.' : ' You need both.')));
+      });
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    $('guidepanel').hidden = false; $('guidepanel').scrollTop = 0; $('tankexit').hidden = true; $('tankplaces').hidden = true; $('tanktips').hidden = true; running = false;
+  }
+  $('tips').addEventListener('click', openGuide); $('tanktips').addEventListener('click', openGuide);
+  $('guideclose').addEventListener('click', function () { $('guidepanel').hidden = true; running = true; if (!tank.on) refreshChrome(); });
 
   /* ---------------- snapshot -> creature ---------------- */
   var work = document.createElement('canvas'), lastDiag = null;
@@ -7818,7 +8133,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   }
   function stopTank() {
     tank.on = false; document.body.classList.remove('tank'); clearTimeout(tank.timer); clearInterval(tank.sched); clearTimeout(tank.hold);
-    $('tankexit').hidden = true; $('tankplaces').hidden = true; $('placepanel').hidden = true; $('lights').classList.remove('on'); tank.dark = false; running = true; cv.style.transform = ''; cv.style.opacity = 1;
+    $('tankexit').hidden = true; $('tankplaces').hidden = true; $('tanktips').hidden = true; $('placepanel').hidden = true; $('guidepanel').hidden = true; $('lights').classList.remove('on'); tank.dark = false; running = true; cv.style.transform = ''; cv.style.opacity = 1;
     try { if (tank.lock) tank.lock.release(); } catch (e) {}
     tank.lock = null;
     try { if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); } catch (e) {}
@@ -7840,7 +8155,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     if (!tank.on) return;
     gest = { x: e.clientX, y: e.clientY, t: Date.now() };
     clearTimeout(tank.hold);
-    tank.hold = setTimeout(function () { $('tankexit').hidden = false; $('tankplaces').hidden = false; clearTimeout(tank.hide); tank.hide = setTimeout(function () { $('tankexit').hidden = true; $('tankplaces').hidden = true; }, 6000); }, 1800);
+    tank.hold = setTimeout(function () { $('tankexit').hidden = false; $('tankplaces').hidden = false; $('tanktips').hidden = false; clearTimeout(tank.hide); tank.hide = setTimeout(function () { $('tankexit').hidden = true; $('tankplaces').hidden = true; $('tanktips').hidden = true; }, 6000); }, 1800);
   });
   cv.addEventListener('pointermove', function (e) { if (gest && Math.hypot(e.clientX - gest.x, e.clientY - gest.y) > 14) clearTimeout(tank.hold); });
   cv.addEventListener('pointerup', function (e) {
@@ -7993,6 +8308,15 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     fnight: function (v) { if (v !== undefined) setFNight(v); return FM.night; },
     autumn: function (v) { if (v !== undefined) setAutumn(v); return RV.autumn; },
     mountTap: function (x, y) { return mountTap(x, y); },
+    yardTap: function (x, y) { return yardTap(x, y); }, savTap: function (x, y) { return savTap(x, y); }, desertTap: function (x, y) { return desertTap(x, y); },
+    three: function () { var YX = Y.x, SX = S.x, DX = DS.x, b = Y.base, f = Y.flowers[1], AN = DS.ants; return {
+      yard: { spr: +Math.max(0, YX.spr.on).toFixed(1), door: +YX.door.k.toFixed(2), lamp: YX.lamp, lid: YX.lidT > 0, dog: !!YX.dog, worm: !!YX.worm, tw: YX.tw > 0, tower: YX.tower, star: !!YX.star, seed: !!YX.seed, bath: YX.bathT > 0, sp: YX.sp.map(function (p) { return p.job || '-'; }), notes: YX.notes.map(function (n) { return n.txt; }), bits: YX.bits.length,
+        spots: { sprinkler: [YX.spr.x, YX.spr.y - 6], bin: [Y.bin.x, Y.bin.y - Y.bin.h * 0.5], feeder: [Y.feeder.x, Y.feeder.y], bath: [Y.bath.x, Y.bath.y], flower: [f.x, f.y], hole: [Y.holes[0].x, Y.holes[0].y], lamp: [Y.lamp.x, Y.lamp.y], shed: [(YX.door.x0 + YX.door.x1) / 2, (YX.door.y0 + YX.door.y1) / 2], lights: [W * 0.7, Y.fenceTop + H * 0.03], tower: [Y.tower.x, (Y.tower.top + Y.tower.y) / 2], fence: [W * 0.28, H * 0.53], tree: [W * 0.3, H * 0.12], sky: [W * 0.55, H * 0.05], lawn: [W * 0.4, H * 0.9] } },
+      sav: { storm: !!SX.storm, bow: +Math.max(0, SX.bow).toFixed(1), weav: SX.weav > 0, ter: SX.ter > 0, frog: !!SX.frog, devils: SX.devils.length, flock: !!SX.flock, spook: +S.spook.toFixed(1), herd: S.herd.state, notes: SX.notes.map(function (n) { return n.txt; }),
+        spots: { acacia: [SX.crown.x, SX.crown.y], mound: [SX.mound.x, SX.mound.y - SX.mound.h * 0.5], pond: [S.pond.cx, S.pond.cy], hole: [S.holes[0].x, S.holes[0].y], sky: [W * 0.3, H * 0.1], plain: [W * 0.4, S.horizonY + H * 0.05], ground: [W * 0.5, H * 0.93] } },
+      desert: { tw: DX.tw ? Math.round(DX.tw.z) : null, vis: DX.vis ? DX.vis.kind : null, liz: !!DX.liz, fruit: !!DX.fruit, toad: !!DX.toad, star: !!DX.star, shadow: !!DX.shadow, wet: +DS.wet.toFixed(2), alarm: !!(DS.alarm && tNow - DS.alarm.t < 2), notes: DX.notes.map(function (n) { return n.txt; }),
+        spots: { saguaro: [DS.sag.x, DS.sag.by - DS.sag.h * 0.25], ocotillo: [DS.oco.x, DS.oco.by - DS.oco.h * 0.6], mesquite: [DS.mesq.x, DS.mesq.by - DS.mesq.h * 0.72], rock: [DS.rock.x, DS.rock.y - DS.rock.h * 0.5], pear: [DS.pear.x, DS.pear.y - b * 0.2], ants: [(AN.x0 + AN.x1) / 2, (AN.y0 + AN.y1) / 2], pit: [DS.crater.x, DS.crater.y], mound: [DS.mound.x, DS.mound.y], sky: [W * 0.7, H * 0.06], sand: [W * 0.3, H * 0.95], wash: [W * 0.535, H * 0.9] } } }; },
+    guide: function () { return GUIDE; },
     tagBox: function (name) { for (var i = 0; i < creatures.length; i++) if (creatures[i].rec.name === name && creatures[i].place === here && creatures[i].tag > 0) return creatures[i].tagBox || null; return null; },
     mountx: function () { var X = M.x, b = M.base; return { winter: M.winter, train: X.train ? Math.round(X.train.x) : null, trainT: +X.trainT.toFixed(1), rain: X.clouds.map(function (c) { return +c.rain.toFixed(1); }), rocks: X.rocks.length, cones: X.cones.length, plants: X.plants.length, men: X.men.map(function (m) { return m.n; }), fish: !!X.fish, bow: +Math.max(0, X.bow).toFixed(1), chip: +Math.max(0, X.chip).toFixed(1), eyes: +Math.max(0, X.eyes).toFixed(1), ice: X.ice.length, echo: X.echo.length, notes: M.notes.map(function (n) { return n.txt; }), alarm: !!(M.alarm && tNow - M.alarm.t < 2),
       spots: { cloud: [X.clouds[0].x, X.clouds[0].y], train: [(X.br.x0 + X.br.cx) / 2, X.br.y - 4], falls: [M.fall.x, (M.fall.y0 + M.fall.y1) / 2], fir: [M.trees[1].x, M.trees[1].by - M.trees[1].h * 0.4], stump: [M.stump.x, M.stump.y - b * 0.12], den: [M.den.x, M.den.y], bush: [M.bush.x, M.bush.y - b * 0.2], lodge: [M.lodgeP.x, M.lodgeP.y - b * 0.1], lake: [W * 0.5, H * 0.95], meadow: [W * 0.56, H * 0.76], flower: [M.flowers[2].x, M.flowers[2].y + b * 0.04], peak: [W * 0.24, H * 0.14], sky: [W * 0.5, H * 0.3] } }; },
@@ -8013,7 +8337,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     desert: function () { var c = document.createElement('canvas'); c.width = 64; c.height = 32; var g = c.getContext('2d'), n = 0, d; if (DS.tr) { g.drawImage(DS.tr, 0, 0, 64, 32); d = g.getImageData(0, 0, 64, 32).data; for (var i = 3; i < d.length; i += 4) n += d[i]; } return { night: DS.night, rain: +DS.rain.toFixed(1), wet: +DS.wet.toFixed(2), green: +DS.green.toFixed(2), ink: n, stamps: DS.stamps || 0, rainIn: Math.round(DS.rainT), gust: !!DS.gust, stacked: creatures.filter(function (o) { return o.place === 'desert' && o.on; }).length, covey: DS.covey.length }; },
     poke: function (name, o) { creatures.forEach(function (c) { if (c.rec.name === name) for (var k in o) c[k] = o[k]; }); },
     mount: function () { return { piles: M.piles.map(function (p) { return p.n; }), lodge: M.lodge.n, duel: M.duel ? M.duel.phase : null }; },
-    step: function (sec) { var n = Math.round(sec * 60); running = true; for (var i = 0; i < n; i++) { tNow += 1 / 60; if (here === 'savannah') herdStep(1 / 60); if (here === 'mount') mountTick(1 / 60); if (here === 'desert') desertTick(1 / 60); if (here === 'farm') { farmTick(1 / 60); fmMouse(1 / 60); } if (here === 'river') riverTick(1 / 60); if (here === 'reef') reefTick(1 / 60); if (here === 'arctic') arcticTick(1 / 60); if (here === 'forest') forestTick(1 / 60); if (here === 'aus') ausTick(1 / 60); if (here === 'shop') psTick(1 / 60); for (var k = 0; k < creatures.length; k++) if (creatures[k].place === here) update(creatures[k], 1 / 60, tNow); } } };
+    step: function (sec) { var n = Math.round(sec * 60); running = true; for (var i = 0; i < n; i++) { tNow += 1 / 60; if (here === 'savannah') herdStep(1 / 60); if (here === 'yard') yxTick(1 / 60); if (here === 'mount') mountTick(1 / 60); if (here === 'desert') desertTick(1 / 60); if (here === 'farm') { farmTick(1 / 60); fmMouse(1 / 60); } if (here === 'river') riverTick(1 / 60); if (here === 'reef') reefTick(1 / 60); if (here === 'arctic') arcticTick(1 / 60); if (here === 'forest') forestTick(1 / 60); if (here === 'aus') ausTick(1 / 60); if (here === 'shop') psTick(1 / 60); for (var k = 0; k < creatures.length; k++) if (creatures[k].place === here) update(creatures[k], 1 / 60, tNow); } } };
 })();
 
 </script>
