@@ -9936,6 +9936,8 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     FM.pumpP = { x: FM.trough.x - FM.trough.w * 0.66, h: base * 0.62 };
     FM.mud = { x: W * 0.335, y: H * 0.893, rx: W * 0.072, ry: H * 0.036 };
     FM.pond = { x: W * 0.6, y: H * 0.908, rx: W * 0.125, ry: H * 0.052 };
+    FM.wnests = [{ sp: 'duck', x: FM.pond.x + FM.pond.rx * 0.82, y: FM.pond.y - FM.pond.ry * 1.25 }, { sp: 'goose', x: FM.pond.x - FM.pond.rx * 1.2, y: FM.pond.y - FM.pond.ry * 0.7 }];      // the duck's nest by the reeds and the goose's on the far bank: room for three eggs each
+    FM.wnests.forEach(function (n) { n.slots = [false, false, false]; n.by = null; });
     FM.trw = base * 1.05; FM.trh = base * 0.74; FM.trHome = W * 0.31; FM.trFar = W * 0.8; FM.trGy = H * 0.81;
     if (!FM.tr || FM.tr.state === 'parked') FM.tr = { x: FM.trHome, dir: 1, state: 'parked', a: 0, t: 0 };
     else FM.tr.x = Math.max(FM.trHome, Math.min(FM.trFar, FM.tr.x));
@@ -9990,6 +9992,13 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       var P = FM.pond; g.fillStyle = '#7DB25C'; g.beginPath(); g.ellipse(P.x, P.y, P.rx * 1.08, P.ry * 1.16, 0, 0, 7); g.fill(); g.fillStyle = '#5BB6D4'; g.beginPath(); g.ellipse(P.x, P.y, P.rx, P.ry, 0, 0, 7); g.fill();   // the duck pond
       g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(P.x - P.rx * 0.3, P.y - P.ry * 0.3, P.rx * 0.3, 1.8, 0, 0, 7); g.ellipse(P.x + P.rx * 0.35, P.y + P.ry * 0.3, P.rx * 0.22, 1.6, 0, 0, 7); g.fill();
       g.strokeStyle = '#5E9A43'; g.lineWidth = 2.5; for (i = 0; i < 5; i++) { g.beginPath(); g.moveTo(P.x + P.rx * 0.92 + i * 3, P.y - P.ry * 0.1); g.lineTo(P.x + P.rx * 0.9 + i * 5, P.y - P.ry * 0.1 - base * (0.16 + (i % 2) * 0.07)); g.stroke(); }
+      FM.wnests.forEach(function (n) {                    // a nest of reeds for the duck, and a bigger one lined with down for the goose
+        var w = base * (n.sp === 'goose' ? 0.25 : 0.21), hh = base * (n.sp === 'goose' ? 0.085 : 0.072);
+        if (n.sp === 'duck') { g.strokeStyle = '#5E9A43'; g.lineWidth = 2.5; for (i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(n.x + i * w * 0.3, n.y); g.lineTo(n.x + i * w * 0.42, n.y - base * (0.16 + 0.05 * (Math.abs(i) % 2))); g.stroke(); } }
+        g.fillStyle = n.sp === 'goose' ? '#B9A27A' : '#8FA357'; g.beginPath(); g.ellipse(n.x, n.y, w, hh, 0, 0, 7); g.fill();
+        g.fillStyle = n.sp === 'goose' ? '#F3F1E8' : '#C9D08A'; g.beginPath(); g.ellipse(n.x, n.y - 2, w * 0.8, hh * 0.66, 0, 0, 7); g.fill();
+        g.strokeStyle = n.sp === 'goose' ? '#B9A27A' : '#8FA357'; g.lineWidth = 1.5; for (i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(n.x + i * w * 0.3, n.y - 2); g.lineTo(n.x + i * w * 0.44, n.y - hh * 0.95); g.stroke(); }
+      });
       var MU = FM.mud; g.fillStyle = '#8A6238'; g.beginPath(); g.ellipse(MU.x, MU.y, MU.rx, MU.ry, 0, 0, 7); g.fill(); g.fillStyle = '#74502C'; g.beginPath(); g.ellipse(MU.x - MU.rx * 0.2, MU.y + 1, MU.rx * 0.5, MU.ry * 0.5, 0, 0, 7); g.fill();   // the mud wallow
       g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.ellipse(MU.x + MU.rx * 0.3, MU.y - MU.ry * 0.3, MU.rx * 0.2, 1.6, 0, 0, 7); g.fill();
     }
@@ -10090,19 +10099,36 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     else if (q.type === 'apple') c.ang = 0.1 * c.dir * Math.abs(Math.sin(t * 10));
     if (q.t < 0) { c.call = null; c.ang = 0; c.sq = 1; c.lift = 0; fmFoot(c); fmSpot(c, false); c.state = 'roam'; c.timer = 1; }
   }
+  var FMUM = { hen: 'hen', duck: 'duck', goose: 'rgoose' }, FHATCH = { hen: 32, duck: 34, goose: 38 }, FPEEP = { hen: 'cheep', duck: 'peep', goose: 'wheep' };
   function fmBrood(hen) { var n = 0, i; for (i = 0; i < FM.chicks.length; i++) if (FM.chicks[i].mum === hen) n++; for (i = 0; i < FM.eggs.length; i++) if (FM.eggs[i].state === 'hatch' && FM.eggs[i].mum === hen) n++; return n; }
-  function fmMum(e, hens) {                              // which hen this egg's chick will follow: the one that laid it if she has room, or else any hen with fewer than three; false if they are all full
-    var i, by = e.by && creatures.indexOf(e.by) >= 0 && e.by.place === 'farm' ? e.by : null, all = creatures.filter(function (o) { return o.place === 'farm' && o.kind === 'hen'; });
-    if (!all.length) return FM.chicks.length < 3 ? null : false;
+  function fmMum(e) {                                    // which mother this egg's baby will follow: the one that laid it if she has room, or else another of her kind with fewer than three; false if they are all full
+    var sp = e.sp || 'hen', i, by = e.by && creatures.indexOf(e.by) >= 0 && e.by.place === 'farm' ? e.by : null, all = creatures.filter(function (o) { return o.place === 'farm' && o.kind === FMUM[sp]; });
+    if (!all.length) return FM.chicks.filter(function (k) { return (k.sp || 'hen') === sp; }).length < 3 ? null : false;
     if (by && fmBrood(by) < 3) return by;
     for (i = 0; i < all.length; i++) if (fmBrood(all[i]) < 3) return all[i];
     return false;
   }
+  function fmRoom(sp) {                                  // twelve babies in the whole yard, shared out fairly: no kind may take the places another kind is still owed
+    var kinds = ['hen', 'duck', 'goose'], cnt = {}, mums = {}, total = 0, need = 0, here, share;
+    kinds.forEach(function (s) { cnt[s] = 0; mums[s] = 0; });
+    FM.chicks.forEach(function (k) { cnt[k.sp || 'hen']++; total++; });
+    FM.eggs.forEach(function (e) { if (e.state === 'hatch') { cnt[e.sp || 'hen']++; total++; } });
+    creatures.forEach(function (o) { if (o.place === 'farm') kinds.forEach(function (s) { if (o.kind === FMUM[s]) mums[s]++; }); });
+    here = kinds.filter(function (s) { return mums[s] > 0; }); share = Math.floor(12 / Math.max(1, here.length));
+    here.forEach(function (s) { if (s !== sp) need += Math.max(0, Math.min(3 * mums[s], share) - cnt[s]); });
+    return total + need < 12;
+  }
+  function fmWNest(sp) { for (var i = 0; i < FM.wnests.length; i++) if (FM.wnests[i].sp === sp) return FM.wnests[i]; return null; }
+  function fmWLay(c, n) {                                // another egg in the nest by the pond
+    var j = n.slots.indexOf(false); n.by = null; if (j < 0) return;
+    n.slots[j] = true; FM.eggs.push({ wn: n, slot: j, sp: n.sp, x: n.x + (j - 1) * FM.base * 0.1, y: n.y + (j === 1 ? 3 : 0), age: 0, state: 'nest', by: c });
+  }
+  function fmEggGone(e) { if (e.wn) e.wn.slots[e.slot] = false; else FM.nests[e.nest].egg = false; }
   /* The little things come first when the yard is tapped: eggs and chicks. */
   function farmTapSmall(x, y) {
     var i, e, k, base = FM.base;
-    for (i = 0; i < FM.eggs.length; i++) { e = FM.eggs[i]; if (e.state === 'nest' && Math.hypot(x - e.x, y - (e.y - 5)) < Math.max(22, base * 0.19)) { e.state = 'fly'; e.k = 0; e.x0 = e.x; e.y0 = e.y - 5; FM.nests[e.nest].egg = false; return true; } }
-    for (i = 0; i < FM.chicks.length; i++) { k = FM.chicks[i]; if (Math.hypot(x - k.x, y - (k.gy - 8)) < 20) { k.hop = 1; fmNote(k.x, k.gy - 28, 'cheep!', '#FFF3A8'); return true; } }
+    for (i = 0; i < FM.eggs.length; i++) { e = FM.eggs[i]; if (e.state === 'nest' && Math.hypot(x - e.x, y - (e.y - 5)) < Math.max(22, base * 0.19)) { e.state = 'fly'; e.k = 0; e.x0 = e.x; e.y0 = e.y - 5; fmEggGone(e); return true; } }
+    for (i = 0; i < FM.chicks.length; i++) { k = FM.chicks[i]; if (Math.hypot(x - k.x, y - (k.gy - 8)) < 20) { k.hop = 1; fmNote(k.x, k.gy - 28, FPEEP[k.sp || 'hen'] + '!', '#FFF3A8'); return true; } }
     return false;
   }
   /* Everything else in the barnyard that answers a tap. */
@@ -10176,28 +10202,35 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
         fmCall('apple', { horse: 1, donkey: 1, pig: 1, clyde: 1 }, 1, a.x, a.gy, function (q, o) { a.eater = o; var s = o.x < a.x ? 1 : -1; return { x: a.x - s * o.dw * 0.47, gy: a.gy + 2, face: s, apple: a }; }, 1.8);
       }
     }
-    hens = creatures.filter(function (o) { return o.place === 'farm' && o.kind === 'hen' && !o.asleep && !o.gone; });
+    FM.nests.concat(FM.wnests).forEach(function (n) { if (n.by && (creatures.indexOf(n.by) < 0 || n.by.place !== 'farm' || n.by.busy !== 'lay')) n.by = null; });      // nobody keeps a nest she is not using
     for (i = FM.eggs.length - 1; i >= 0; i--) {                // an egg that nobody collects hatches
       e = FM.eggs[i];
-      if (e.state === 'nest') { e.age += dt; if (e.age > 32 && !FM.night && FM.chicks.length < 9 && (k = fmMum(e, hens)) !== false) { e.mum = k; e.state = 'hatch'; e.k = 0; } }      // but only while some hen has room: three chicks each
-      else if (e.state === 'hatch') { e.k += dt / 2.4; if (e.k >= 1) { FM.nests[e.nest].egg = false; for (k = 0; k < 6; k++) fmBit(1, e.x, e.y - 6, (Math.random() - 0.5) * 110, -(50 + Math.random() * 70), 2.2, 0.7, '#FFFDF2'); FM.chicks.push({ x: e.x, gy: e.y + 4, dir: -1, mum: e.mum || null, ph: Math.random() * 6, hop: 1 }); fmNote(e.x, e.y - 30, 'cheep cheep!', '#FFF3A8'); FM.eggs.splice(i, 1); } }
+      if (e.state === 'nest') { e.age += dt; if (e.age > FHATCH[e.sp || 'hen'] && !FM.night && fmRoom(e.sp || 'hen') && (k = fmMum(e)) !== false) { e.mum = k; e.state = 'hatch'; e.k = 0; } }      // but only while some mother has room: three babies each, twelve in the whole yard
+      else if (e.state === 'hatch') { e.k += dt / 2.4; if (e.k >= 1) { fmEggGone(e); for (k = 0; k < 6; k++) fmBit(1, e.x, e.y - 6, (Math.random() - 0.5) * 110, -(50 + Math.random() * 70), 2.2, 0.7, '#FFFDF2'); FM.chicks.push({ x: e.x, gy: e.y + 4, dir: -1, mum: e.mum || null, sp: e.sp || 'hen', ph: Math.random() * 6, hop: 1, tip: 0 }); fmNote(e.x, e.y - 30, FPEEP[e.sp || 'hen'] + ' ' + FPEEP[e.sp || 'hen'] + '!', '#FFF3A8'); FM.eggs.splice(i, 1); } }
       else { e.k += dt / 0.6; if (e.k >= 1) { FM.basket = Math.min(9, FM.basket + 1); FM.basketPop = 1; FM.eggs.splice(i, 1); } }
     }
     if (FM.basketPop > 0) FM.basketPop -= dt * 3;
-    for (i = FM.chicks.length - 1; i >= 0; i--) {              // chicks trail after their mother all day, and go in to the coop at night
+    for (i = FM.chicks.length - 1; i >= 0; i--) {              // chicks, ducklings and goslings trail after their mother all day, and go to bed at night
       k = FM.chicks[i]; if (k.hop > 0) k.hop -= dt * 2.5;
-      var tx, ty, g = FM.grains.length ? FM.grains[0] : null, mum = null, md = 1e9, home = FM.night, j = 0;
-      if (k.mum && (creatures.indexOf(k.mum) < 0 || k.mum.place !== 'farm')) k.mum = null;      // if its mother has gone, another hen takes it on
+      var sp = k.sp || 'hen', tx, ty, g = sp === 'hen' && FM.grains.length ? FM.grains[0] : null, mum = null, md = 1e9, home = FM.night, j = 0, wn = sp === 'hen' ? null : fmWNest(sp), lead;
+      hens = creatures.filter(function (o) { return o.place === 'farm' && o.kind === FMUM[sp] && !o.asleep && !o.gone; });
+      if (k.mum && (creatures.indexOf(k.mum) < 0 || k.mum.place !== 'farm')) k.mum = null;      // if its mother has gone, another of her kind takes it on
       if (k.mum && hens.indexOf(k.mum) >= 0) mum = k.mum;
       else hens.forEach(function (h) { var d = Math.hypot(h.x - k.x, h.gy - k.gy); if (d < md) { md = d; mum = h; } });
       if (!k.mum && mum) k.mum = mum;
-      for (d = 0; d < i; d++) if (FM.chicks[d].mum === k.mum) j++;      // its place in the line behind her
-      if (home) { tx = FM.coopDoor.x; ty = FM.coopDoor.gy; }
+      for (d = 0; d < i; d++) if (FM.chicks[d].mum === k.mum && (FM.chicks[d].sp || 'hen') === sp) j++;      // its place in the line behind her
+      lead = mum && mum.kind === 'rgoose' && mum.busy === 'pal' && mum.pal && (mum.state === 'ride' || mum.state === 'hopup' || mum.state === 'hopdown') ? mum.pal : mum;      // while the goose rides, her goslings follow the horse
+      if (home) { tx = wn ? wn.x : FM.coopDoor.x; ty = wn ? wn.y + 3 : FM.coopDoor.gy; }
       else if (g) { tx = g.x + (i - 2) * 10; ty = g.y + 6; }
-      else if (mum) { tx = mum.x - mum.dir * (mum.dw * 0.5 + 12 + j * 13); ty = mum.gy + 3 + (j % 2) * 5; }
+      else if (lead) { tx = lead.x - lead.dir * (lead.dw * (lead === mum ? 0.5 : 0.56) + 12 + j * (sp === 'goose' ? 16 : 13)); ty = lead.gy + 3 + (sp === 'hen' ? (j % 2) * 5 : 0); }
+      else if (wn) { tx = wn.x + Math.sin(t * 0.4 + k.ph) * base * 0.4; ty = wn.y + H * 0.02 + Math.cos(t * 0.3 + k.ph) * H * 0.012; }
       else { tx = FM.nests[1].x + Math.sin(t * 0.4 + k.ph) * base * 0.6; ty = FM.nests[1].y + H * 0.05 + Math.cos(t * 0.3 + k.ph) * H * 0.02; }
+      tx = Math.max(8, Math.min(W - 8, tx));
       var dx = tx - k.x, dy = ty - k.gy, d = Math.hypot(dx, dy), st = 0.13 * W * dt; k.moving = d > 5;
-      if (k.moving) { if (Math.abs(dx) > 1) k.dir = dx > 0 ? 1 : -1; k.x += dx / d * Math.min(st, d); k.gy += dy / d * Math.min(st, d); } else if (home) FM.chicks.splice(i, 1);
+      if (k.moving) { if (Math.abs(dx) > 1) k.dir = dx > 0 ? 1 : -1; k.x += dx / d * Math.min(st, d); k.gy += dy / d * Math.min(st, d); } else if (home) { FM.chicks.splice(i, 1); continue; } else if (lead) k.dir = lead.dir;
+      k.wet = sp !== 'hen' && inPond(k.x, k.gy, 0.97);          // ducklings and goslings swim
+      k.tip = (k.tip || 0) + ((sp === 'duck' && k.wet && mum && mum.state === 'dabble' ? 1 : 0) - (k.tip || 0)) * Math.min(1, dt * 5);      // and when mother tips up, so do the ducklings
+      if (k.wet && k.moving && Math.random() < dt * 1.2) FM.rings.push({ x: k.x, y: k.gy - 2, r: 7, life: 0.6 });
     }
     FM.flockT = (FM.flockT || 0) - dt;
     if (!FM.flock || FM.flockT < 0) { FM.flock = { x: W * (0.15 + Math.random() * 0.7), gy: fmY(0.1 + Math.random() * 0.75) }; FM.flockT = 12 + Math.random() * 9; }
@@ -10228,7 +10261,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   /* Gets a creature going from wherever it is: when it first arrives, and each time it wakes. */
   function fmStart(c, keep) {
     var k = c.kind, wasIn = keep && c.bed && c.bed.hide;
-    FM.nests.forEach(function (n) { if (n.by === c) n.by = null; });
+    FM.nests.concat(FM.wnests).forEach(function (n) { if (n.by === c) n.by = null; });
     c.state = null; c.ang = 0; c.sq = 1; c.sqx = 1; c.lift = 0; c.sink = 0; c.pause = 0; c.timer = 0.4 + Math.random() * 2; c.gone = false; c.clipY = null; c.clipE = null; c.asleep = false; c.sleeping = false; c.pvx = undefined; c.cool = 4 + Math.random() * 8; c.hingeA = 0; c.call = null; c.busy = null; c.jk = 0; c.fade = 1; c.wakeDelay = 0; c.ready = false; c.napping = false;
     if (FFLY[k]) { if (!keep) c.y = c.baseY; c.state = k === 'barnowl' ? 'glide' : null; if (k === 'barnowl') { c.goal = 'loft'; owlPick(c); } return; }
     if (!keep || c.gy === undefined) c.gy = k === 'swim' ? FM.pond.y : fmY(c.fy);
@@ -10236,7 +10269,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     else if (k !== 'duck') c.gy = Math.max(fmY(0), Math.min(fmY(1), c.gy));
     fmFoot(c); fmSpot(c); c.state = 'roam';
     if (wasIn) { c.gone = true; c.wakeDelay = k === 'rooster' ? 0.3 : 1 + c.fx * 3.6; c.fade = 0; }
-    if (k === 'hen') c.layT = 10 + Math.random() * 25;
+    if (k === 'hen' || k === 'duck') c.layT = 10 + Math.random() * 25;
     if (k === 'rooster') c.crowT = tNow - FM.dawn < 8 ? 0 : 20 + Math.random() * 25;
     if (k === 'billy' || k === 'collie' || k === 'donkey' || k === 'horse') { c.pvx = 0.16; c.pvy = 0.97; }
     if (k === 'cat') { c.state = FM.night ? 'roam' : 'tobale'; c.timer = 2; }
@@ -10266,7 +10299,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
   function fmSleep(c, dt, t) {
     var b, k = c.kind, dx, dy, d, st;
     if (!c.asleep) {
-      FM.nests.forEach(function (n) { if (n.by === c) n.by = null; });
+      FM.nests.concat(FM.wnests).forEach(function (n) { if (n.by === c) n.by = null; });
       if (c.busy === 'butt' && FM.butt) { [FM.butt.a, FM.butt.b].forEach(function (o) { o.busy = null; o.ang = 0; o.ready = false; }); FM.butt = null; }
       c.bed = fmBed(c); c.asleep = true; c.sleeping = false; c.sq = 1; c.sqx = 1; c.ang = 0; c.zt = 0.8; c.clipE = null; c.state = 'bed'; c.pvx = undefined; c.gone = false; c.call = null; c.busy = null; c.hingeA = 0; c.wakeDelay = 0; c.fade = 1; c.jk = 0; c.napping = false;
     }
@@ -10381,6 +10414,11 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       if (c.timer < 0) { c.ang = 0; c.state = 'roam'; fmSpot(c, false); }
     }
     else if (st === 'peck') { c.ang = 0.36 * c.dir * Math.abs(Math.sin(t * 7 + c.ph)); c.lift = 0; fmFoot(c); if (c.timer < 0) { c.ang = 0; c.state = 'roam'; fmSpot(c, false); } }      // nibbling the grass
+    else if (st === 'tonest' || st === 'nestsit') {      // off to her nest on the bank, to lay
+      if (!c.nest || c.nest.by !== c) { c.busy = null; c.sq = 1; c.ang = 0; c.layT = 8; c.state = 'roam'; fmSpot(c, false); }
+      else if (st === 'tonest') { c.ang = 0.07 * Math.sin(t * 11 + c.ph); if (fmGo(c, c.nest.x, c.nest.y + 2, 0.09, dt, t, 14)) { c.ang = 0; c.state = 'nestsit'; c.timer = 5; } }
+      else { c.sq += (0.84 - c.sq) * k4; c.ang = 0.03 * Math.sin(t * 7); c.lift = 0; fmFoot(c); if (c.timer < 0) { fmWLay(c, c.nest); fmNote(c.x, c.y - c.dh * 0.9, 'keek-keek-KEEK!', '#FFFFFF'); c.busy = null; c.sq = 1; c.ang = 0; c.layT = 30 + Math.random() * 30; c.state = 'roam'; fmSpot(c, false); } }
+    }
     else if (st === 'topond') { c.ang = 0.07 * Math.sin(t * 11 + c.ph); if (fmGo(c, c.tx, c.ty, 0.1, dt, t, 14)) { c.ang = 0; c.state = 'swim'; c.timer = 9 + Math.random() * 6; c.nt = 1; } }
     else if (st === 'swim') {                            // a paddle on the pond
       if (c.nt < 0 || !inPond(c.tx, c.ty, 0.8)) { c.tx = P.x + (Math.random() - 0.5) * P.rx * 1.3; c.ty = P.y + (Math.random() - 0.5) * P.ry * 0.9; c.nt = 3 + Math.random() * 3; }
@@ -10389,6 +10427,8 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     }
     else {
       c.state = 'roam';
+      c.layT = (c.layT === undefined ? 14 + Math.random() * 20 : c.layT) - dt;
+      if (c.layT < 0) { q = fmWNest('goose'); if (q && !q.by && q.slots.indexOf(false) >= 0) { q.by = c; c.nest = q; c.busy = 'lay'; c.state = 'tonest'; return; } c.layT = 6; }
       if (c.palT < 0) { o = fmNear(c, 'clyde', W * 3, function (h) { return fmFree(h) && (h.state === 'roam' || h.state === 'graze'); }); if (o) { c.busy = o.busy = 'pal'; c.pal = o; o.pal = c; c.state = 'tohorse'; o.state = 'wait'; o.ang = 0; return; } c.palT = 5; }
       if (FM.neighT && c.neighSeen !== FM.neighT && tNow - FM.neighT > 0.5) { c.neighSeen = FM.neighT; c.state = 'honk'; c.timer = 2; c.said = false; return; }      // the horse neighs, and the goose answers
       if (i > 0 && kin[0].state === 'roam' && !kin[0].busy) { o = kin[0]; q = Math.max(m, Math.min(W - m, o.x - o.dir * c.dw * 0.8 * i)); d = Math.hypot(q - c.x, (o.gy - c.gy) * 2); c.ang = d > c.dw * 0.2 ? 0.07 * Math.sin(t * 11 + c.ph) : 0; if (d > c.dw * 0.2) fmGo(c, q, o.gy, d > c.dw * 2 ? 0.15 : 0.07, dt, t, 14); else { c.dir = o.dir; c.lift = 0; fmFoot(c); } }
@@ -10423,6 +10463,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       case 'hen': case 'rooster': case 'duck':
         var lead = true, prev = null, raft = FM.raft || [];
         if (k === 'duck') { q = raft.indexOf(c); lead = q <= 0; prev = lead ? null : raft[q - 1]; }
+        if (k === 'duck' && !c.busy && !FM.grains.length) { c.layT = (c.layT === undefined ? 20 : c.layT) - dt; if (c.layT < 0) { q = fmWNest('duck'); if (q && !q.by && q.slots.indexOf(false) >= 0) { q.by = c; c.nest = q; c.busy = 'lay'; c.state = 'tonest'; c.ang = 0; } else c.layT = 6; } }      // a duck slips away to her nest in the reeds
         g = !c.busy && FM.grains.length && !(k === 'duck' && inPond(c.x, c.gy)) ? fmGrain(c) : null;
         if (g && c.state !== 'eat') { c.state = 'tograin'; c.grain = g; }
         if (c.state === 'tograin' || c.state === 'eat') {            // grain on the ground: everybody runs
@@ -10431,9 +10472,10 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
           else if (c.state === 'tograin') { if (fmGo(c, g.x + (c.fx - 0.5) * base * 0.5, g.y + (c.fy - 0.5) * H * 0.03, 0.2, dt, t, 20)) { c.state = 'eat'; c.pt = 0.4; c.dir = g.x > c.x ? 1 : -1; } }
           else { c.ang = 0.34 * c.dir * Math.abs(Math.sin(t * 9 + c.ph)); c.pt -= dt; if (c.pt < 0) { c.pt = 0.8 + Math.random() * 0.5; g.n--; } }
         }
-        else if (k === 'hen' && c.busy === 'lay') {                  // off to the nest
-          if (c.state === 'tonest') { if (fmGo(c, c.nest.x, c.nest.y + 2, 0.09, dt, t, 12)) { c.state = 'sit'; c.timer = 4.5; } }
-          else { c.sq += (0.8 - c.sq) * Math.min(1, dt * 6); c.ang = 0.03 * Math.sin(t * 7); if (c.timer < 0) { q = FM.nests.indexOf(c.nest); c.nest.by = null; c.nest.egg = true; FM.eggs.push({ nest: q, x: c.nest.x, y: c.nest.y, age: 0, state: 'nest', by: c }); fmNote(c.x, c.y - c.dh * 0.9, 'bok-bok-ba-GAWK!', '#FFFFFF'); c.busy = null; c.sq = 1; c.ang = 0; c.layT = 28 + Math.random() * 30; c.state = 'roam'; c.tx = Math.max(m, c.x - base * (0.5 + Math.random() * 0.8)); c.ty = fmY(0.2 + Math.random() * 0.5); } }
+        else if ((k === 'hen' || k === 'duck') && c.busy === 'lay') {                  // off to the nest
+          if (c.nest.by !== c) { c.busy = null; c.state = 'roam'; c.sq = 1; c.layT = 8; fmSpot(c, false); }
+          else if (c.state === 'tonest') { if (fmGo(c, c.nest.x, c.nest.y + 2, 0.09, dt, t, 12)) { c.state = 'sit'; c.timer = 4.5; } }
+          else { c.sq += (0.8 - c.sq) * Math.min(1, dt * 6); c.ang = 0.03 * Math.sin(t * 7); if (c.timer < 0) { if (c.nest.slots) { fmWLay(c, c.nest); fmNote(c.x, c.y - c.dh * 0.9, 'quack-quack-QUACK!', '#FFFFFF'); } else { q = FM.nests.indexOf(c.nest); c.nest.by = null; c.nest.egg = true; FM.eggs.push({ nest: q, x: c.nest.x, y: c.nest.y, age: 0, state: 'nest', by: c }); fmNote(c.x, c.y - c.dh * 0.9, 'bok-bok-ba-GAWK!', '#FFFFFF'); } c.busy = null; c.sq = 1; c.ang = 0; c.layT = 28 + Math.random() * 30; c.state = 'roam'; c.tx = Math.max(m, c.x - base * (0.5 + Math.random() * 0.8)); c.ty = fmY(0.2 + Math.random() * 0.5); } }
         }
         else if (k === 'rooster' && c.busy === 'crow') {             // up on the post to crow
           var PO = FM.post, ph = PO.by - PO.top - 2;
@@ -10443,7 +10485,7 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
           else if (fmJump(c, PO.x + base * 0.35, fmY(0.05), 0, 0.5, dt)) { c.busy = null; c.crowT = 30 + Math.random() * 25; c.state = 'roam'; fmSpot(c, false); }
         }
         else if (!lead) {                                            // ducklings-in-a-row, but with grown ducks
-          var gap = (prev.dw + c.dw) * 0.4, fx2 = Math.max(m, Math.min(W - m, prev.x - prev.dir * gap)); d = Math.hypot(fx2 - c.x, (prev.gy - c.gy) * 2);
+          var gap = (prev.dw + c.dw) * 0.4 + fmBrood(prev) * 14, fx2 = Math.max(m, Math.min(W - m, prev.x - prev.dir * gap)); d = Math.hypot(fx2 - c.x, (prev.gy - c.gy) * 2);
           if (d > gap * 0.25) { c.ang = 0; c.state = 'line'; fmGo(c, fx2, prev.gy, d > gap * 2 ? 0.16 : 0.066, dt, t, 12); }
           else { c.state = prev.state === 'dabble' ? 'dabble' : 'line'; c.dir = prev.dir; c.lift = 0; fmFoot(c); }
           c.ang += ((c.state === 'dabble' ? 1.15 * c.dir : 0) - c.ang) * Math.min(1, dt * 5);
@@ -10628,12 +10670,24 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     g.save(); shade(g); g.fillStyle = nmix('#A9825A', FM.nk); g.beginPath(); g.moveTo(F.x - F.w / 2, y0 + F.h * 0.12); g.lineTo(F.x + F.w / 2, y0 + F.h * 0.12); g.lineTo(F.x + F.w * 0.4, y0 + F.h * 0.5); g.lineTo(F.x - F.w * 0.4, y0 + F.h * 0.5); g.closePath(); g.fill(); g.restore();
     g.strokeStyle = nmix('#8A6A45', FM.nk); g.lineWidth = 2; for (k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(F.x + k * F.w * 0.18, y0 + F.h * 0.14); g.lineTo(F.x + k * F.w * 0.15, y0 + F.h * 0.48); g.stroke(); }
   }
-  function drawChick(g, k, t) {
-    var hop = (k.hop > 0 ? Math.sin(Math.min(1, k.hop) * Math.PI) * 12 : 0) + (k.moving ? Math.abs(Math.sin(t * 14 + k.ph)) * 3 : 0), y = k.gy - hop, s = Math.max(1, FM.base / 126);
-    g.strokeStyle = '#E08A2E'; g.lineWidth = 2; g.beginPath(); g.moveTo(k.x - 2 * s, y - 2 * s); g.lineTo(k.x - 2 * s, y + 2); g.moveTo(k.x + 3 * s, y - 2 * s); g.lineTo(k.x + 3 * s, y + 2); g.stroke();
-    g.fillStyle = '#FFD84D'; g.beginPath(); g.ellipse(k.x, y - 8 * s, 8 * s, 7 * s, 0, 0, 7); g.fill(); g.beginPath(); g.arc(k.x + k.dir * 6 * s, y - 15 * s, 5.2 * s, 0, 7); g.fill();
-    g.fillStyle = '#F29A2E'; g.beginPath(); g.moveTo(k.x + k.dir * 10.5 * s, y - 16.5 * s); g.lineTo(k.x + k.dir * 15 * s, y - 14.5 * s); g.lineTo(k.x + k.dir * 10.5 * s, y - 12.5 * s); g.closePath(); g.fill();
-    g.fillStyle = '#1B2430'; g.beginPath(); g.arc(k.x + k.dir * 7.5 * s, y - 16 * s, 1.2 * s, 0, 7); g.fill();
+  function drawChick(g, k, t) {                           // a chick, a duckling or a gosling
+    var sp = k.sp || 'hen', wet = !!k.wet, hop = (k.hop > 0 ? Math.sin(Math.min(1, k.hop) * Math.PI) * 12 : 0) + (k.moving && !wet ? Math.abs(Math.sin(t * 14 + k.ph)) * 3 : 0), s = Math.max(1, FM.base / 126) * (sp === 'goose' ? 1.18 : 1), y = k.gy - hop + (wet ? 4 * s : 0), d = k.dir, tip = k.tip || 0;
+    var body = sp === 'goose' ? '#DDD98C' : '#FFD84D', back = sp === 'duck' ? '#B98A3E' : sp === 'goose' ? '#A8A56A' : null, bill = sp === 'goose' ? '#4A4A48' : '#F29A2E';
+    g.save(); if (wet) { g.beginPath(); g.rect(k.x - 40 * s, k.gy - 60 * s, 80 * s, 60 * s + 2); g.clip(); }      // afloat: nothing shows below the water
+    g.translate(k.x, y + tip * 5 * s); if (tip > 0.02) g.rotate(d * tip * 1.25);
+    if (!wet) { g.strokeStyle = sp === 'goose' ? '#4A4A48' : '#E08A2E'; g.lineWidth = 2; g.beginPath(); g.moveTo(-2 * s, -2 * s); g.lineTo(-2 * s, 2); g.moveTo(3 * s, -2 * s); g.lineTo(3 * s, 2); g.stroke(); }
+    g.fillStyle = body; g.beginPath(); g.ellipse(0, -8 * s, (sp === 'hen' ? 8 : 9) * s, 7 * s, 0, 0, 7); g.fill();
+    if (back) { g.fillStyle = back; g.beginPath(); g.ellipse(-d * 2 * s, -11 * s, 5.4 * s, 3 * s, 0, 0, 7); g.fill(); }
+    if (sp === 'goose') { g.fillStyle = body; g.beginPath(); g.ellipse(d * 5 * s, -14 * s, 3.2 * s, 5 * s, d * 0.3, 0, 7); g.fill(); }      // a gosling has more neck
+    var hx = d * (sp === 'goose' ? 7 : 6) * s, hy = (sp === 'goose' ? -19 : -15) * s;
+    g.fillStyle = body; g.beginPath(); g.arc(hx, hy, 5.2 * s, 0, 7); g.fill();
+    if (back) { g.fillStyle = back; g.beginPath(); g.ellipse(hx - d * 1 * s, hy - 3.2 * s, 3.6 * s, 2 * s, 0, 0, 7); g.fill(); }
+    g.fillStyle = bill;
+    if (sp === 'duck') { g.beginPath(); g.ellipse(hx + d * 6.4 * s, hy + 1.2 * s, 3.6 * s, 1.9 * s, 0, 0, 7); g.fill(); }      // a duckling has a flat bill
+    else { g.beginPath(); g.moveTo(hx + d * 4.5 * s, hy - 1.5 * s); g.lineTo(hx + d * 9 * s, hy + 0.5 * s); g.lineTo(hx + d * 4.5 * s, hy + 2.5 * s); g.closePath(); g.fill(); }
+    g.fillStyle = '#1B2430'; g.beginPath(); g.arc(hx + d * 1.5 * s, hy - 1 * s, 1.2 * s, 0, 7); g.fill();
+    g.restore();
+    if (wet) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(k.x, k.gy + 1, 9 * s, 2.2 * s, 0, 0, 7); g.stroke(); }
   }
   function drawFarmSmall(g, t, nk) {                    // the loose things lying about the yard
     var base = FM.base, i, j, e, a, BK = FM.basketP, bw = base * 0.34, bh = base * 0.2, BP = FM.bellP, VP = FM.vaneP, B = FM.bales, F = FM.feed, sw, rr;
@@ -10643,8 +10697,8 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
       e = FM.eggs[i]; var ex = e.x, ey = e.y - 6, er = 0;
       if (e.state === 'fly') { ex = e.x0 + (BK.x - e.x0) * e.k; ey = e.y0 + (BK.y - bh - e.y0) * e.k - Math.sin(e.k * Math.PI) * base * 0.7; er = e.k * 6; }
       else if (e.state === 'hatch') { er = Math.sin(t * 26) * 0.25 * e.k; ey -= Math.abs(Math.sin(t * 13)) * 3 * e.k; }
-      else if (e.age > 36) er = Math.sin(t * 9) * 0.08;                                                                              // a little wobble before it hatches
-      g.save(); g.translate(ex, ey); g.rotate(er); g.fillStyle = '#FFFDF2'; g.strokeStyle = '#C9B48A'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(0, 0, Math.max(6, base * 0.055), Math.max(8, base * 0.072), 0, 0, 7); g.fill(); g.stroke();
+      else if (e.age > FHATCH[e.sp || 'hen'] - 6) er = Math.sin(t * 9) * 0.08;                                                                              // a little wobble before it hatches
+      g.save(); g.translate(ex, ey); g.rotate(er); if (e.sp === 'goose') g.scale(1.25, 1.25); g.fillStyle = e.sp === 'duck' ? '#D3E8CF' : e.sp === 'goose' ? '#FFFFFF' : '#FFFDF2'; g.strokeStyle = e.sp === 'duck' ? '#8FB08A' : e.sp === 'goose' ? '#A9A9A0' : '#C9B48A'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(0, 0, Math.max(6, base * 0.055), Math.max(8, base * 0.072), 0, 0, 7); g.fill(); g.stroke();      // a hen's egg is cream, a duck's pale green, a goose's big and white
       if (e.state === 'hatch') { g.strokeStyle = '#8A6A45'; g.beginPath(); g.moveTo(-5, -1); g.lineTo(-2, 2); g.lineTo(1, -2); g.lineTo(4, 1); g.stroke(); }
       g.restore();
     }
@@ -12620,10 +12674,10 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
         179: ['Sleeps buried in the sand, sometimes for months. When it rains it pops up, hops to the wash and sings \u201Cbaaa-aaa!\u201D like a sheep. When the sand dries it wriggles backwards into the ground again. Tap the cloud to bring it out.', 'Two sing together.', { 83: 'It puffs itself up when the coyote comes close.', 76: 'It puffs itself up at the roadrunner.' }],
         180: ['Day: basks on the big rock, does push-ups, and climbs down to munch plants. Tap it and it wedges itself into the crack and puffs up like a balloon.', 'One does push-ups and the other answers.', { 83: 'It wedges itself into the rock when the coyote comes. The coyote sniffs and gives up.', 88: 'It wedges itself in when the hawk goes over.' }],
         181: ['Night: walks slowly, feels its way with its front legs, and pounces on crickets. Tap it and it rears up and flicks a cloud of itchy hairs. By day it sleeps in its silk-lined hole.', null, { 177: 'The kit fox sniffs it and sneezes: \u201CACHOO!\u201D', 83: 'The coyote sniffs it and sneezes.', 84: 'It rears up at the javelina.' }] } },
-    farm: { taps: [['The nests', 'Pick up the eggs for the basket. Any egg you leave hatches into a chick, until the hen has three.'], ['The tractor', '"Putt-putt-putt!" Off it goes. The dog chases it and the goat rides on it.', [98, 99]], ['The bell', '"Ding-ding!"'], ['The pump', '"Glug-glug!" It fills the trough.'], ['The hay bales', '"Whump!" The hay flies.'], ['The apple tree', 'Apples drop.'], ['The mud', '"Squelch!" Muddy pigs get hosed down.', [93]], ['The pond', 'The ducks come over.', [92]], ['The weathervane', 'It spins.'], ['The ground', 'A handful of grain. The hens, the rooster and the ducks come running.', [90, 91, 92]], DN],
-      who: { 90: ['Pecks, takes a dust bath, and goes off to her nest to lay an egg. An egg left in the nest hatches, and the chick follows her about all day. She can have three chicks at once. They go in to the coop at night.'], 91: ['Struts about, and hops up on the post to crow.'], 92: ['Swims on the pond and tips bottoms-up.', 'Ducks walk in a row.'], 93: ['Roams about and gets muddy.'], 94: ['Grazes, chews, and moos.'], 95: ['Grazes, then gallops.', null, { 96: 'The donkey follows it everywhere.' }], 96: ['Grazes and brays.', null, { 95: 'It goes wherever the horse goes.' }], 97: ['Grazes: "baa!"', null, { 98: 'The dog rounds the flock up.' }], 98: ['Cannot resist chasing the tractor.', null, { 97: 'It runs round and round the sheep until they bunch up.' }], 99: ['Climbs whatever there is to climb, and rides on the tractor.'], 100: ['Curls up on a hay bale, and stalks a mouse: creeps, wiggles, pounces... and misses.'], 101: ['Night: one long silent swoop, low over the yard.'],
+    farm: { taps: [['The nests', 'Pick up the eggs for the basket: cream from the hen, pale green from the duck, big white ones from the goose. Any egg you leave hatches, until its mother has three babies.', [90, 92, 186]], ['The tractor', '"Putt-putt-putt!" Off it goes. The dog chases it and the goat rides on it.', [98, 99]], ['The bell', '"Ding-ding!"'], ['The pump', '"Glug-glug!" It fills the trough.'], ['The hay bales', '"Whump!" The hay flies.'], ['The apple tree', 'Apples drop.'], ['The mud', '"Squelch!" Muddy pigs get hosed down.', [93]], ['The pond', 'The ducks come over.', [92]], ['The weathervane', 'It spins.'], ['The ground', 'A handful of grain. The hens, the rooster and the ducks come running.', [90, 91, 92]], DN],
+      who: { 90: ['Pecks, takes a dust bath, and goes off to her nest to lay an egg. An egg left in the nest hatches, and the chick follows her about all day. She can have three chicks at once. They go in to the coop at night.'], 91: ['Struts about, and hops up on the post to crow.'], 92: ['Swims on the pond and tips bottoms-up. She lays pale green eggs in the nest by the reeds. Left alone they hatch, and the ducklings follow her in a row, swim behind her, and tip up when she does. She can have three at once. They go back to the nest at night.', 'Ducks walk in a row.'], 93: ['Roams about and gets muddy.'], 94: ['Grazes, chews, and moos.'], 95: ['Grazes, then gallops.', null, { 96: 'The donkey follows it everywhere.' }], 96: ['Grazes and brays.', null, { 95: 'It goes wherever the horse goes.' }], 97: ['Grazes: "baa!"', null, { 98: 'The dog rounds the flock up.' }], 98: ['Cannot resist chasing the tractor.', null, { 97: 'It runs round and round the sheep until they bunch up.' }], 99: ['Climbs whatever there is to climb, and rides on the tractor.'], 100: ['Curls up on a hay bale, and stalks a mouse: creeps, wiggles, pounces... and misses.'], 101: ['Night: one long silent swoop, low over the yard.'],
         185: ['Grazes with its head right down, gallops on its big feathered feet, and comes for hay, water and apples. Tap it and it rears up: \u201Cneigh-h-h!\u201D', null, { 186: 'Best friends. It puts its head down to say hello, then carries the goose about on its back. Tap the horse during the ride: \u201Cgiddy-up!\u201D', 95: 'When the other horse gallops, it races it.' }],
-        186: ['Waddles, nibbles the grass, paddles on the pond, and honks a high \u201Ckeek-keek!\u201D Tap it to hear it.', 'Geese waddle in a line.', { 185: 'Best friends. It waddles over, touches bill to nose, flaps up onto the horse\u2019s back and rides along. When the horse gallops it spreads its wings: \u201Cwheee!\u201D It answers when the horse neighs.' }] } },
+        186: ['Waddles, nibbles the grass, paddles on the pond, and honks a high \u201Ckeek-keek!\u201D Tap it to hear it. She lays big white eggs in the nest on the bank. Left alone they hatch, and the goslings follow her about and swim with her. She can have three at once.', 'Geese waddle in a line.', { 185: 'Best friends. It waddles over, touches bill to nose, flaps up onto the horse\u2019s back and rides along, with any goslings trotting behind the horse. When the horse gallops it spreads its wings: \u201Cwheee!\u201D It answers when the horse neighs.' }] } },
     river: { taps: [['The waterfall', '"Whoosh!"'], ['The berry bush', 'Berries fall, and the bear comes for them.', [109]], ['The reeds', 'Dragonflies fly up.'], ['The log', '"Creak!" Whoever is sunning on it slips off.', [110, 173]], ['The hole in the dead tree', 'A duckling peeps out, and jumps.', [170]], ['A lily pad', 'It bobs, and the frog on it dives.', [112]], ['A fly over the water', 'A fish comes up for it.'], ['A stone on the river bed', 'Turn it over and see who is home. It might be the newt.', [175]], ['The water', '"Bloop!" Bubbles.'], ['The sky', 'A pebble drops in: "plop!" The deer bounds away.', [172]], ['The sun', 'Changes summer to autumn, and puts the ducklings back in their nest.', [170]]],
       who: { 102: ['Comes up for flies, and noses under the stones.', null, { 171: 'It darts away when the loon comes flying under water.', 175: 'It comes to look when the newt goes up for air.' }], 103: ['Leaps up the falls. Most make it; some have to try again.', null, { 109: 'The bear lunges at it as it leaps.' }], 104: ['Dives all the way to the bottom, and pops up again like a cork.'], 105: ['Dip, dip, dip on a rock, then walks right under the water.'], 106: ['Hangs in the air, then drops like a dart.'], 107: ['Stands perfectly still... then strikes.', null, { 175: 'The newt shows it an orange tummy: poison, keep off.', 173: 'The garter snake keeps well away from it.' }], 108: ['Swoops with its talons through the water, and everybody scatters.', null, { 170: 'The ducklings hide under the lily pads.', 171: 'The loon rears up and thrashes the water at it.', 172: 'The deer bounds away.', 174: 'The mink dives.' }], 109: ['Watches from a rock, paws at the water, and eats berries.', null, { 103: 'It lunges at a leaping salmon. So close!', 172: 'The deer bounds away when it comes to the berry bush.' }], 110: ['Climbs out to bask on the log, and plops back in.', null, { 174: 'It plops off when the mink runs along the log.', 173: 'The garter snake suns itself beside it.' }], 111: ['Shoots backwards in a puff of silt.', null, { 174: 'The mink hunts it along the bottom, and it shoots away.' }], 112: ['Kicks along underwater from one lily pad to the next.', null, { 173: 'It dives when the garter snake comes nosing round its pad.', 172: 'It dives when the deer nibbles its lily pad.' }], 113: ['Cruises slowly along the bottom.', null, { 175: 'When it swims over the newt, the newt shows its orange tummy.' }],
         170: ['Swims, tips bottom-up to feed, and hops up on the log to preen. It calls \u201Coo-eek!\u201D under the dead tree, and four ducklings jump out of the nest hole one by one, then follow it in a row. Tap it to call. Tap the hole for one more duckling.', 'A second wood duck swims with the first.', { 108: 'The ducklings hide under the lily pads when the eagle swoops.', 173: 'It drives the garter snake away from its ducklings: \u201Chsss!\u201D', 174: 'It drives the mink away from its ducklings.' }],
@@ -13328,10 +13382,10 @@ legend, .field span { padding: 0; font-weight: 800; margin-bottom: 6px; }
     river: function () { var L = RV.log; return { autumn: RV.autumn, flies: RV.flies.length, berries: RV.berries.length, leaves: RV.leaves.length, bugs: RV.bugs.length, dragons: RV.dragons.length, pebbles: RV.pebbles.length, flipped: RV.rocks.filter(function (r) { return r.t > 0; }).length, logTilt: +L.tilt.toFixed(2), runAgo: +(tNow - RV.run).toFixed(1), salmonUp: creatures.filter(function (o) { return o.place === 'river' && o.kind === 'salmon' && o.gone; }).length,
       spots: { falls: [W * 0.1, H * 0.3, W * 0.04, H * 0.06], bush: [RV.bush.x, RV.bush.y - RV.base * 0.2, RV.base * 0.2, RV.base * 0.12], reeds: [W * 0.96, RV.wy - H * 0.1, W * 0.02, H * 0.06], log: [L.x, RV.wy, L.w * 0.4, H * 0.015], pad: [RV.pads[0].x, RV.wy, RV.pads[0].rx * 0.7, H * 0.012], pads: RV.pads.map(function (p) { return p.x; }), surface: [W * 0.44, RV.wy, W * 0.05, H * 0.012], rock: [RV.rocks[1].x, RV.rocks[1].y - RV.rocks[1].h * 0.5, RV.rocks[1].w * 0.3, RV.rocks[1].h * 0.3], water: [W * 0.5, RV.wy + H * 0.2, W * 0.2, H * 0.08], sky: [W * 0.45, H * 0.22, W * 0.2, H * 0.04], sun: [RV.sun.x, RV.sun.y, 2, 2] } }; },
     farmTap: function (x, y) { return farmTapSmall(x, y) ? 'small' : farmTap(x, y); },
-    farmChicks: function () { return FM.chicks.map(function (k) { return { x: Math.round(k.x), y: Math.round(k.gy - 8), mum: k.mum ? k.mum.rec.name : null }; }); }, farmNotes: function () { return FM.notes.map(function (n) { return n.txt; }); },
+    farmChicks: function () { return FM.chicks.map(function (k) { return { x: Math.round(k.x), y: Math.round(k.gy - 8), sp: k.sp || 'hen', wet: !!k.wet, tip: +(k.tip || 0).toFixed(2), mum: k.mum ? k.mum.rec.name : null }; }); }, farmNotes: function () { return FM.notes.map(function (n) { return n.txt; }); },
     hit: function (x, y) { for (var i = creatures.length - 1; i >= 0; i--) if (creatures[i].place === here && hitCreature(creatures[i], x, y)) return creatures[i].rec.name; return null; },
     clear: function (cx, cy, rx, ry) { for (var i = 0; i < 80; i++) { var x = cx + (i ? (Math.random() - 0.5) * 2 * rx : 0), y = cy + (i ? (Math.random() - 0.5) * 2 * ry : 0), ok = true; for (var k = 0; k < creatures.length; k++) if (creatures[k].place === here && hitCreature(creatures[k], x, y)) ok = false; if (ok) return [x, y]; } return null; },
-    farm: function () { return { night: FM.night, tractor: FM.tr.state, trX: Math.round(FM.tr.x), eggs: FM.eggs.map(function (e) { return { x: Math.round(e.x), y: Math.round(e.y - 5), state: e.state, age: Math.round(e.age) }; }), basket: FM.basket, chicks: FM.chicks.length, broods: creatures.filter(function (o) { return o.place === 'farm' && o.kind === 'hen'; }).map(fmBrood), strays: FM.chicks.filter(function (k) { return !k.mum; }).length, apples: FM.apples.length, grains: FM.grains.length, hay: +FM.hay.toFixed(2), water: +FM.water.toFixed(2), mouse: !!FM.mouse, butt: FM.butt ? FM.butt.ph : null, gather: !!FM.gather, muddy: creatures.filter(function (o) { return o.place === 'farm' && o.clean; }).length, calls: creatures.filter(function (o) { return o.place === 'farm' && o.call; }).map(function (o) { return o.rec.name + ':' + o.call.type; }),
+    farm: function () { return { night: FM.night, tractor: FM.tr.state, trX: Math.round(FM.tr.x), eggs: FM.eggs.map(function (e) { return { x: Math.round(e.x), y: Math.round(e.y - 5), state: e.state, age: Math.round(e.age), sp: e.sp || 'hen' }; }), kids: { hen: FM.chicks.filter(function (k) { return (k.sp || 'hen') === 'hen'; }).length, duck: FM.chicks.filter(function (k) { return k.sp === 'duck'; }).length, goose: FM.chicks.filter(function (k) { return k.sp === 'goose'; }).length }, mums: creatures.filter(function (o) { return o.place === 'farm' && (o.kind === 'hen' || o.kind === 'duck' || o.kind === 'rgoose'); }).map(function (o) { return o.kind + ':' + fmBrood(o); }), basket: FM.basket, chicks: FM.chicks.length, broods: creatures.filter(function (o) { return o.place === 'farm' && o.kind === 'hen'; }).map(fmBrood), strays: FM.chicks.filter(function (k) { return !k.mum; }).length, apples: FM.apples.length, grains: FM.grains.length, hay: +FM.hay.toFixed(2), water: +FM.water.toFixed(2), mouse: !!FM.mouse, butt: FM.butt ? FM.butt.ph : null, gather: !!FM.gather, muddy: creatures.filter(function (o) { return o.place === 'farm' && o.clean; }).length, calls: creatures.filter(function (o) { return o.place === 'farm' && o.call; }).map(function (o) { return o.rec.name + ':' + o.call.type; }),
       spots: { tractor: [FM.tr.x, FM.trGy - FM.trh * 0.4, FM.trw * 0.4, FM.trh * 0.3], bell: [FM.bellP.x + FM.base * 0.22, FM.bellP.top + FM.base * 0.17, 6, 6], pump: [FM.trough.x - FM.trough.w * 0.2, FM.trough.gy - FM.trough.h * 0.5, FM.trough.w * 0.5, FM.trough.h * 0.4], hay: [FM.bales.x, FM.bales.y - FM.bales.h, FM.bales.w * 0.9, FM.bales.h * 0.9], tree: [FM.tree.cx, FM.tree.cy, FM.tree.rx * 0.6, FM.tree.ry * 0.6], mud: [FM.mud.x, FM.mud.y, FM.mud.rx * 0.6, FM.mud.ry * 0.5], pond: [FM.pond.x, FM.pond.y, FM.pond.rx * 0.6, FM.pond.ry * 0.5], sun: [FM.sun.x, FM.sun.y, 2, 2], ground: [W * 0.6, H * 0.75, W * 0.3, H * 0.08] } }; },
     desert: function () { var c = document.createElement('canvas'); c.width = 64; c.height = 32; var g = c.getContext('2d'), n = 0, d; if (DS.tr) { g.drawImage(DS.tr, 0, 0, 64, 32); d = g.getImageData(0, 0, 64, 32).data; for (var i = 3; i < d.length; i += 4) n += d[i]; } return { night: DS.night, rain: +DS.rain.toFixed(1), wet: +DS.wet.toFixed(2), green: +DS.green.toFixed(2), ink: n, stamps: DS.stamps || 0, rainIn: Math.round(DS.rainT), gust: !!DS.gust, stacked: creatures.filter(function (o) { return o.place === 'desert' && o.on; }).length, covey: DS.covey.length }; },
     poke: function (name, o) { creatures.forEach(function (c) { if (c.rec.name === name) for (var k in o) c[k] = o[k]; }); },
